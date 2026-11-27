@@ -1,0 +1,24 @@
+# Temporaerer Diagnose-Lauf (wird wieder geloescht)
+name: claude-debug
+on:
+  push:
+    branches: [debug/claude-auth]
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_federation_rule_id: fdrl_011r9vzwchf5UWx4eYreoKWY
+          anthropic_organization_id: 47126995-4ba9-45e4-8754-e56f5d39cecd
+          anthropic_service_account_id: svac_01ERAEQwvkJruXFeVyMEL31Y
+          anthropic_workspace_id: wrkspc_01AeNgXznCv6sTFRiLQbgBLJ
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          show_full_output: "true"
+          prompt: "Antworte nur mit dem Wort OK."
+          claude_args: "--max-turns 1"
