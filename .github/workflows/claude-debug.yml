@@ -1,14 +1,15 @@
 # Temporaerer Diagnose-Lauf (wird wieder geloescht)
 name: claude-debug
 on:
-  push:
-    branches: [debug/claude-auth]
+  pull_request:
+    branches: [main]
 jobs:
   debug:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
+      pull-requests: read
       id-token: write
     steps:
       - uses: actions/checkout@v6
