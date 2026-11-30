@@ -1,0 +1,81 @@
+# Temporaerer Test: CubeCLI + LiteLLM per uv (wird geschlossen)
+name: setup-debug
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {contents: read}
+    env:
+      BACKEND: mistral
+    steps:
+      - uses: actions/checkout@v6
+      # STM32CubeCLI ("cube"): ohne ST-Login installierbar; holt pro Projekt die Tools
+      # (GCC, CMake, Ninja, ...) aus .settings/bundles.store.json / bundles-lock.store.json.
+      # --yes bestaetigt die ST-Lizenzabfragen der Bundles automatisch (im CI keine Eingabe moeglich).
+      - name: STM32CubeCLI installieren
+        run: |
+          curl -fsSL https://developer.st.com/bundles/install/install.sh | bash -
+          c=$(command -v cube || find "$HOME" -maxdepth 6 -type f -name cube -perm -u+x 2>/dev/null | head -n1)
+          if [ -z "$c" ]; then echo "::error::STM32CubeCLI (cube) nicht gefunden"; exit 1; fi
+          dirname "$c" >> "$GITHUB_PATH"
+          "$c" --version || true
+
+      - name: Projekt-Tools per cube holen
+        run: |
+          if [ -f .settings/bundles.store.json ]; then
+            cube bundle install --project --yes </dev/null
+          else
+            echo "Noch kein Cube-Projekt (.settings/bundles.store.json fehlt) - Tools werden bei Bedarf vom Agenten installiert."
+          fi
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Agent SDK installieren
+        run: pip install --quiet "claude-agent-sdk==0.2.189"
+
+      - name: LiteLLM-Proxy fuer Mistral starten
+        if: env.BACKEND == 'mistral'
+        env:
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+        run: |
+          if [ -z "$MISTRAL_API_KEY" ]; then echo "::error::Secret MISTRAL_API_KEY fehlt"; exit 1; fi
+          key="sk-$(openssl rand -hex 32)"
+          echo "::add-mask::$key"
+          echo "LITELLM_KEY=$key" >> "$GITHUB_ENV"
+          echo "Installiere LiteLLM (ca. 30-60 s) ..."
+          pip install --quiet uv
+          uv pip install --system --quiet "litellm[proxy]==1.111.1"
+          echo "Starte LiteLLM-Proxy ..."
+          cat > "$RUNNER_TEMP/litellm.yaml" <<'EOF'
+          model_list:
+            - model_name: devstral
+              litellm_params:
+                model: mistral/devstral-latest
+                api_key: os.environ/MISTRAL_API_KEY
+          litellm_settings:
+            drop_params: true
+          EOF
+          LITELLM_MASTER_KEY="$key" nohup litellm --config "$RUNNER_TEMP/litellm.yaml" --host 127.0.0.1 --port 4000 > "$RUNNER_TEMP/litellm.log" 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:4000/health/liveliness >/dev/null && break; sleep 2; done
+          curl -sf http://127.0.0.1:4000/health/liveliness >/dev/null || { tail -n 30 "$RUNNER_TEMP/litellm.log"; exit 1; }
+          {
+            echo "ANTHROPIC_BASE_URL=http://127.0.0.1:4000"
+            echo "AGENT_MODEL=devstral"
+            echo "ANTHROPIC_MODEL=devstral"
+            echo "ANTHROPIC_SMALL_FAST_MODEL=devstral"
+            echo "ANTHROPIC_DEFAULT_OPUS_MODEL=devstral"
+            echo "ANTHROPIC_DEFAULT_SONNET_MODEL=devstral"
+            echo "ANTHROPIC_DEFAULT_HAIKU_MODEL=devstral"
+            echo "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1"
+          } >> "$GITHUB_ENV"
+
+      - name: Pruefen
+        run: |
+          echo "::notice title=cube::$(cube --version 2>&1 | head -n1)"
+          r=$(curl -sS http://127.0.0.1:4000/v1/messages -H 'content-type: application/json' -H "x-api-key: $LITELLM_KEY" -H 'anthropic-version: 2023-06-01' -d '{"model":"devstral","max_tokens":10,"messages":[{"role":"user","content":"Sag OK"}]}')
+          echo "::notice title=Mistral::$(echo "$r" | jq -c '[.content[]?.text]')"
