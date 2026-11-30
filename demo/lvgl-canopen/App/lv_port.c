@@ -1,0 +1,85 @@
+/**
+ * LVGL auf dem STM32H5F5J-DK: Anzeige (LTDC, RGB565) und Touch ueber das BSP.
+ *
+ * LVGL zeichnet abschnittsweise in einen kleinen Puffer; flush_cb() kopiert die
+ * Zeilen in den Bildspeicher, den der LTDC fortlaufend ausgibt.
+ */
+#include "lv_port.h"
+
+#include <string.h>
+
+#include "lvgl.h"
+#include "main.h"
+#include "stm32h5f5j_discovery_lcd.h"
+#include "stm32h5f5j_discovery_ts.h"
+
+#define DISPLAY_WIDTH   LCD_DEFAULT_WIDTH
+#define DISPLAY_HEIGHT  LCD_DEFAULT_HEIGHT
+#define BYTES_PER_PIXEL 2U
+#define DRAW_LINES      34U /* ein Achtel der Anzeige */
+
+static uint8_t draw_buffer[DISPLAY_WIDTH * DRAW_LINES * BYTES_PER_PIXEL] __attribute__((aligned(4)));
+static bool touch_ok;
+
+static void flush_cb(lv_display_t *display, const lv_area_t *area, uint8_t *px_map)
+{
+    uint8_t *frame = (uint8_t *)LCD_LAYER_0_ADDRESS;
+    size_t line_bytes = (size_t)lv_area_get_width(area) * BYTES_PER_PIXEL;
+    int32_t y;
+
+    for (y = area->y1; y <= area->y2; y++) {
+        size_t offset = (((size_t)y * DISPLAY_WIDTH) + (size_t)area->x1) * BYTES_PER_PIXEL;
+        memcpy(frame + offset, px_map, line_bytes);
+        px_map += line_bytes;
+    }
+    lv_display_flush_ready(display);
+}
+
+static void touch_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
+{
+    TS_State_t state = {0};
+
+    (void)indev;
+    data->state = LV_INDEV_STATE_RELEASED;
+    if (touch_ok && (BSP_TS_GetState(0, &state) == BSP_ERROR_NONE) && (state.TouchDetected != 0U)) {
+        data->point.x = (int32_t)state.TouchX;
+        data->point.y = (int32_t)state.TouchY;
+        data->state = LV_INDEV_STATE_PRESSED;
+    }
+}
+
+bool lv_port_init(void)
+{
+    TS_Init_t touch = {0};
+    lv_display_t *display;
+    lv_indev_t *indev;
+
+    lv_init();
+    lv_tick_set_cb(HAL_GetTick);
+
+    /* Bildspeicher loeschen, bevor der LTDC ihn ausgibt */
+    memset((void *)LCD_LAYER_0_ADDRESS, 0, DISPLAY_WIDTH * DISPLAY_HEIGHT * BYTES_PER_PIXEL);
+    if (BSP_LCD_InitEx(0, LCD_ORIENTATION_LANDSCAPE, LCD_PIXEL_FORMAT_RGB565, DISPLAY_WIDTH, DISPLAY_HEIGHT)
+        != BSP_ERROR_NONE) {
+        return false;
+    }
+    (void)BSP_LCD_DisplayOn(0);
+
+    display = lv_display_create(DISPLAY_WIDTH, DISPLAY_HEIGHT);
+    lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565);
+    lv_display_set_buffers(display, draw_buffer, NULL, sizeof draw_buffer, LV_DISPLAY_RENDER_MODE_PARTIAL);
+    lv_display_set_flush_cb(display, flush_cb);
+
+    /* Touch wird im Takt von LVGL abgefragt; ohne Touch laeuft die Anzeige trotzdem */
+    touch.Width = DISPLAY_WIDTH;
+    touch.Height = DISPLAY_HEIGHT;
+    touch.Orientation = TS_ORIENTATION_DEFAULT;
+    touch.Accuracy = 5;
+    touch_ok = (BSP_TS_Init(0, &touch) == BSP_ERROR_NONE);
+
+    indev = lv_indev_create();
+    lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
+    lv_indev_set_read_cb(indev, touch_read_cb);
+
+    return true;
+}
