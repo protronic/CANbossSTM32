@@ -33,6 +33,25 @@ Die Fremdquellen liegen nicht im Repository. `cmake/dependencies.cmake` lädt si
 Konfigurieren mit festem Stand (Commit) nach `build/_deps`; dafür ist Netzzugang
 nötig. Von STM32CubeH5 wird nur der benötigte Teil geholt (`cmake/fetch_stm32cubeh5.cmake`).
 
+## Flashen mit STM32CubeProgrammer
+
+Ohne eigenen Build: [`release/lvgl-canopen-demo.bin`](release/lvgl-canopen-demo.bin) ist
+der fertige Release-Stand (`cube cmake --preset Release`, `cube cmake --build --preset Release`).
+
+1. Board über den ST-LINK-USB-Anschluss verbinden, im STM32CubeProgrammer „ST-LINK“
+   wählen und „Connect“.
+2. Unter „Erasing & Programming“ die `.bin` auswählen, **Start address `0x08000000`**,
+   „Verify programming“ und „Run after programming“ setzen, „Start Programming“.
+
+Auf der Kommandozeile:
+
+```sh
+STM32_Programmer_CLI -c port=SWD -w release/lvgl-canopen-demo.bin 0x08000000 -v -rst
+```
+
+Nach Änderungen am Code die Datei neu bauen und aus `build/Release/` nach `release/`
+kopieren.
+
 ## Aufbau
 
 | Ordner | Inhalt |
@@ -41,6 +60,7 @@ nötig. Von STM32CubeH5 wird nur der benötigte Teil geholt (`cmake/fetch_stm32c
 | `App/` | `ui.c` (Oberfläche), `ui_brand.h` (Markenfarben, Wortmarke), `ui_font_*.c` (generierte Schriften), `lv_port.c` (Display und Touch), `app_canopen.c` (CANopen), `demo_io.c` (Prozessabbild) |
 | `Core/` | `main.c`, Takt, Interrupts, `board_can.c/.h` (FDCAN, Pins, Bitrate), Konfiguration von HAL, BSP, LVGL und CANopenNode |
 | `cmake/` | Toolchain-Datei und Laden der Fremdquellen |
+| `release/` | fertige Release-`.bin` für den STM32CubeProgrammer |
 
 Generierte Dateien (`OD.*`, `meta.*`, `ui_font_*.c`) nicht von Hand ändern, sondern
 EDS/XUI im CANopenEditor bearbeiten und neu erzeugen:
