@@ -1,0 +1,28 @@
+# Temporaerer Test der STM32CubeCLI-Installation (wird geschlossen)
+name: cubecli-debug
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  cube:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@v6
+      - name: STM32CubeCLI installieren
+        run: |
+          curl -fsSL https://developer.st.com/bundles/install/install.sh | bash - 2>&1 | tail -n 25
+          c=$(command -v cube || find "$HOME" -maxdepth 6 -type f -name cube -perm -u+x 2>/dev/null | head -n1)
+          echo "::notice title=cube-Pfad::${c:-nicht gefunden}"
+          [ -n "$c" ] && echo "$(dirname "$c")" >> "$GITHUB_PATH"
+      - name: cube pruefen
+        run: |
+          echo "::notice title=cube --version::$(cube --version 2>&1 | head -c 300)"
+          echo "::notice title=cube --help::$(cube --help 2>&1 | head -n 30 | tr '\n' ' ' | cut -c1-900)"
+          mkdir -p "$RUNNER_TEMP/p" && cd "$RUNNER_TEMP/p"
+          if cube bundle init --project cmake </dev/null > init.log 2>&1; then r=ok; else r=fehler; fi
+          echo "::notice title=bundle init ($r)::$(tail -n 15 init.log | tr '\n' ' ' | cut -c1-900)"
+          if cube bundle install --project </dev/null > inst.log 2>&1; then r=ok; else r=fehler; fi
+          echo "::notice title=bundle install ($r)::$(tail -n 15 inst.log | tr '\n' ' ' | cut -c1-900)"
+          echo "::notice title=cube cmake --version::$(cube cmake --version 2>&1 | head -n 3 | tr '\n' ' ')"
