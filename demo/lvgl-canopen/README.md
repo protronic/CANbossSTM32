@@ -33,6 +33,45 @@ Die Fremdquellen liegen nicht im Repository. `cmake/dependencies.cmake` lädt si
 Konfigurieren mit festem Stand (Commit) nach `build/_deps`; dafür ist Netzzugang
 nötig. Von STM32CubeH5 wird nur der benötigte Teil geholt (`cmake/fetch_stm32cubeh5.cmake`).
 
+## Nativer Port (Linux, ohne Board)
+
+`native/` baut dieselbe Demo für den PC: Oberfläche (`App/ui.c`), Prozessabbild
+(`App/demo_io.c`) und Objektverzeichnis (`od/`) sind unverändert die der Firmware.
+Ersetzt ist nur, was am Board hängt:
+
+| Firmware | Nativer Port |
+|---|---|
+| `App/lv_port.c` (LTDC, Touch) | `native/lv_port_sdl.c`: SDL-Treiber von LVGL, Fenster 480 × 272, Maus als Touch |
+| `App/app_canopen.c` (FDCAN, `CANopenNode_STM32`) | `native/app_canopen_linux.c`: SocketCAN mit [protronic/CANopenLinux](https://github.com/protronic/CANopenLinux) |
+| BSP (LEDs, Taster USER) | `native/board_sim.c`: LEDs als Zeile auf der Konsole, Leertaste als Taster |
+| `Core/Inc/lv_conf.h`, `CO_driver_custom.h` | `native/lv_conf.h` (bindet die der Firmware ein), `native/CO_driver_custom.h` |
+
+Gebaut wird mit dem Compiler des Rechners, nicht mit `cube`; nötig sind CMake, Ninja,
+GCC und SDL2 (Debian/Ubuntu: `libsdl2-dev`):
+
+```sh
+cd demo/lvgl-canopen
+cmake -S native -B build/native -G Ninja   # lädt die Fremdquellen nach build/native/_deps
+cmake --build build/native
+```
+
+Start mit einer SocketCAN-Schnittstelle (Vorgabe `can0`), zum Ausprobieren ohne
+Hardware mit einem virtuellen Bus:
+
+```sh
+sudo modprobe vcan
+sudo ip link add dev vcan0 type vcan
+sudo ip link set up vcan0
+build/native/lvgl-canopen-demo-native vcan0
+candump vcan0                              # Heartbeat 0x710, TPDOs 0x190/0x290
+cansend vcan0 210#010001000000             # RPDO: Ausgänge 1 und 3 ein
+```
+
+Bei einem echten CAN-Adapter legt die Schnittstelle die Bitrate fest
+(`sudo ip link set can0 up type can bitrate 500000`); die Kopfzeile zeigt die Bitrate
+des Demo-Netzwerks, nicht die der Schnittstelle. Fehlt die Schnittstelle, läuft die
+Oberfläche ohne CAN weiter. Das Fenster zu schließen beendet das Programm.
+
 ## Flashen mit STM32CubeProgrammer
 
 Ohne eigenen Build: [`release/lvgl-canopen-demo.bin`](release/lvgl-canopen-demo.bin) ist
@@ -60,6 +99,7 @@ kopieren.
 | `App/` | `ui.c` (Oberfläche), `ui_brand.h` (Markenfarben, Wortmarke), `ui_font_*.c` (generierte Schriften), `lv_port.c` (Display und Touch), `app_canopen.c` (CANopen), `demo_io.c` (Prozessabbild) |
 | `Core/` | `main.c`, Takt, Interrupts, `board_can.c/.h` (FDCAN, Pins, Bitrate), Konfiguration von HAL, BSP, LVGL und CANopenNode |
 | `cmake/` | Toolchain-Datei und Laden der Fremdquellen |
+| `native/` | nativer Port für Linux (SDL, SocketCAN), eigenes CMake-Projekt, siehe oben |
 | `release/` | fertige Release-`.bin` für den STM32CubeProgrammer |
 
 Generierte Dateien (`OD.*`, `meta.*`, `ui_font_*.c`) nicht von Hand ändern, sondern
