@@ -1,0 +1,63 @@
+# Temporaerer Test: Claude Code (Action) mit Mistral als Modell ueber einen
+# LiteLLM-Proxy, der nur innerhalb dieses Jobs auf 127.0.0.1 laeuft.
+name: claude-mistral-debug
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  mistral:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {contents: read, pull-requests: read}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: LiteLLM-Proxy (Anthropic-Format -> Mistral) starten
+        env:
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+        run: |
+          if [ -z "$MISTRAL_API_KEY" ]; then echo "::error::Secret MISTRAL_API_KEY fehlt"; exit 1; fi
+          pip install --quiet "litellm[proxy]==1.111.1"
+          cat > "$RUNNER_TEMP/litellm.yaml" <<'EOF'
+          model_list:
+            - model_name: devstral
+              litellm_params:
+                model: mistral/devstral-latest
+                api_key: os.environ/MISTRAL_API_KEY
+          litellm_settings:
+            drop_params: true
+          EOF
+          nohup litellm --config "$RUNNER_TEMP/litellm.yaml" --host 127.0.0.1 --port 4000 > "$RUNNER_TEMP/litellm.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:4000/health/liveliness >/dev/null && break; sleep 2; done
+          r=$(curl -sS http://127.0.0.1:4000/v1/messages -H 'content-type: application/json' \
+                -H 'x-api-key: sk-local' -H 'anthropic-version: 2023-06-01' \
+                -d '{"model":"devstral","max_tokens":20,"messages":[{"role":"user","content":"Sag nur OK"}]}')
+          echo "::notice title=Proxy-Direkttest::$(echo "$r" | jq -c '{type, content: [.content[]?.text], error}' 2>/dev/null || echo "$r" | head -c 400)"
+
+      - uses: anthropics/claude-code-action@v1
+        continue-on-error: true
+        env:
+          ANTHROPIC_BASE_URL: http://127.0.0.1:4000
+          ANTHROPIC_MODEL: devstral
+          ANTHROPIC_SMALL_FAST_MODEL: devstral
+          ANTHROPIC_DEFAULT_OPUS_MODEL: devstral
+          ANTHROPIC_DEFAULT_SONNET_MODEL: devstral
+          ANTHROPIC_DEFAULT_HAIKU_MODEL: devstral
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+        with:
+          anthropic_api_key: sk-local
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: "Lies CLAUDE.md und antworte in einem deutschen Satz, worum es in diesem Repository geht."
+          claude_args: "--model devstral --max-turns 4"
+
+      - name: Ergebnis zusammenfassen
+        if: always()
+        run: |
+          f=/home/runner/work/_temp/claude-execution-output.json
+          r=$(jq -c '[.[] | select(.type=="result") | {is_error, result, num_turns}] | last' "$f" 2>/dev/null)
+          echo "::notice title=Claude-Code-mit-Mistral::$r"
+          echo "::notice title=LiteLLM-Log (Ende)::$(tail -n 15 "$RUNNER_TEMP/litellm.log" | tr '\n' ' ' | cut -c1-900)"
