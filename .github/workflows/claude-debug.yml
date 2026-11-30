@@ -1,0 +1,36 @@
+# Temporaerer Test (wird wieder geloescht)
+name: claude-debug
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  oauth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: read, pull-requests: read}
+    steps:
+      - name: Secret vorhanden?
+        env: {T: "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}"}
+        run: if [ -n "$T" ]; then echo "::notice title=OAuth::CLAUDE_CODE_OAUTH_TOKEN ist gesetzt"; else echo "::notice title=OAuth::CLAUDE_CODE_OAUTH_TOKEN fehlt"; fi
+  federation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: read, pull-requests: read, id-token: write}
+    steps:
+      - uses: actions/checkout@v6
+      - id: c
+        uses: anthropics/claude-code-action@v1
+        continue-on-error: true
+        with:
+          anthropic_federation_rule_id: fdrl_011r9vzwchf5UWx4eYreoKWY
+          anthropic_organization_id: 47126995-4ba9-45e4-8754-e56f5d39cecd
+          anthropic_service_account_id: svac_01ERAEQwvkJruXFeVyMEL31Y
+          anthropic_workspace_id: wrkspc_01AeNgXznCv6sTFRiLQbgBLJ
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: "Antworte nur mit dem Wort OK."
+          claude_args: "--max-turns 1"
+      - if: always()
+        run: |
+          f=/home/runner/work/_temp/claude-execution-output.json
+          r=$(jq -c '[.[] | select(.type=="result") | {is_error, result}] | last' "$f" 2>/dev/null)
+          echo "::notice title=Federation-Ergebnis::$r"
