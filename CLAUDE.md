@@ -9,6 +9,8 @@ Toolchain und Build-Befehle werden hier ergänzt, sobald sie feststehen.
   (`od/meta.c`, `od/meta.h`) stehen in `demo/lvgl-canopen/AGENTS.md`; generierte Dateien
   in `od/` und `App/ui_font_*.c` nur über `od/regenerate.sh` erneuern. Fremdquellen
   (LVGL, CANopenNode, STM32CubeH5) lädt CMake beim Konfigurieren nach `build/_deps`.
+  `native/` ist der native Port für Linux (SDL, SocketCAN) und wird ohne `cube` gebaut:
+  `cmake -S native -B build/native -G Ninja`, `cmake --build build/native` (braucht `libsdl2-dev`).
 
 ## Befehle
 Toolchain: **STM32CubeCLI** (`cube`), im Workflow vorinstalliert, entspricht der
