@@ -4,6 +4,12 @@
 CANboss-Firmware für STM32 (Protronic). Das Repository ist im Aufbau; Projektstruktur,
 Toolchain und Build-Befehle werden hier ergänzt, sobald sie feststehen.
 
+- `demo/lvgl-canopen/`: LVGL-/CANopen-Demo für STM32H5F5J-DK (eigenes CMake-Projekt mit
+  eigener `.settings/`; die Befehle unten dort ausführen). Regeln für die Anzeigetexte
+  (`od/meta.c`, `od/meta.h`) stehen in `demo/lvgl-canopen/AGENTS.md`; generierte Dateien
+  in `od/` und `App/ui_font_*.c` nur über `od/regenerate.sh` erneuern. Fremdquellen
+  (LVGL, CANopenNode, STM32CubeH5) lädt CMake beim Konfigurieren nach `build/_deps`.
+
 ## Befehle
 Toolchain: **STM32CubeCLI** (`cube`), im Workflow vorinstalliert, entspricht der
 VS-Code-Erweiterung „STM32Cube for VS Code“.

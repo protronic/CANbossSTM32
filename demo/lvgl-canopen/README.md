@@ -1,0 +1,82 @@
+# LVGL-/CANopen-Demo für STM32H5F5J-DK
+
+Demo mit Protronic-Branding für die Anzeigetexte (`meta.c` / `meta.h`) aus dem
+[CANopenEditor](https://github.com/protronic/CANopenEditor): Das Board ist der Knoten
+**Demo-IO** (Node-ID 16, Classic CAN, 500 kbit/s) des
+[Demo-Netzwerks](https://github.com/protronic/CANopenEditor/tree/main/demo) und zeigt
+und bedient sein Objektverzeichnis auf dem Display. Alle Texte zu
+Objektverzeichniseinträgen (Bezeichnungen, Einheiten, Wertetexte, Hilfetexte) und die
+Skalierung der Werte kommen aus den generierten Dateien; die Regeln dafür stehen in
+[`AGENTS.md`](AGENTS.md) (unverändert aus `demo/meta/AGENTS.md` des CANopenEditors).
+
+| Baustein | Quelle |
+|---|---|
+| Oberfläche | [protronic/lvgl](https://github.com/protronic/lvgl) (Stand `master`, meldet sich als 10.0.0-dev) |
+| CANopen-Stack | [protronic/canopennode](https://github.com/protronic/canopennode) (CANopenNode v4) |
+| CAN-Treiber | `CANopenNode_STM32` aus [protronic/CANopenSTM32](https://github.com/protronic/CANopenSTM32) (FDCAN über HAL) |
+| Board | STM32H5F5J-DK (STM32H5F5LJ, Display 480 × 272, Touch) mit CAN-FD-Shield |
+| HAL, BSP, CMSIS | [STM32CubeH5](https://github.com/STMicroelectronics/STM32CubeH5) |
+| Toolchain | STM32CubeCLI (`cube`), GCC, CMake, Ninja |
+
+## Bauen
+
+```sh
+cd demo/lvgl-canopen
+cube bundle install --project --yes   # Toolchain laut .settings/
+cube cmake --preset Debug             # lädt beim ersten Mal die Fremdquellen
+cube cmake --build --preset Debug
+```
+
+Ergebnis: `build/Debug/lvgl-canopen-demo.elf` (dazu `.hex`, `.bin`, `.map`).
+
+Die Fremdquellen liegen nicht im Repository. `cmake/dependencies.cmake` lädt sie beim
+Konfigurieren mit festem Stand (Commit) nach `build/_deps`; dafür ist Netzzugang
+nötig. Von STM32CubeH5 wird nur der benötigte Teil geholt (`cmake/fetch_stm32cubeh5.cmake`).
+
+## Aufbau
+
+| Ordner | Inhalt |
+|---|---|
+| `od/` | `demo_io.eds` (Objektverzeichnis) und `demo_io.xui` (Anzeigetexte) aus dem CANopenEditor, daraus **generiert**: `OD.c`, `OD.h`, `meta.c`, `meta.h`, `meta.json`, `meta_glyphs.txt`. Dazu der LVGL-Helfer `meta_lvgl.c/.h` und `regenerate.sh` |
+| `App/` | `ui.c` (Oberfläche), `ui_brand.h` (Markenfarben, Wortmarke), `ui_font_*.c` (generierte Schriften), `lv_port.c` (Display und Touch), `app_canopen.c` (CANopen), `demo_io.c` (Prozessabbild) |
+| `Core/` | `main.c`, Takt, Interrupts, `board_can.c/.h` (FDCAN, Pins, Bitrate), Konfiguration von HAL, BSP, LVGL und CANopenNode |
+| `cmake/` | Toolchain-Datei und Laden der Fremdquellen |
+
+Generierte Dateien (`OD.*`, `meta.*`, `ui_font_*.c`) nicht von Hand ändern, sondern
+EDS/XUI im CANopenEditor bearbeiten und neu erzeugen:
+
+```sh
+od/regenerate.sh /pfad/zu/EDSSharp.dll
+```
+
+Das Skript braucht `dotnet` (EDSSharp neuer als `protronic-v4.2.3.12`), `npx`
+(`lv_font_conv`) und einen konfigurierten Build-Ordner (Schriftdateien aus LVGL).
+
+## Was die Demo tut
+
+Das Board hat keine echten Ein- und Ausgänge für das Demo-IO, deshalb bildet
+`App/demo_io.c` sie nach:
+
+| Objekt | Verhalten |
+|---|---|
+| 0x2000 Digitale Ausgänge 1–4 | schalten LED1–LED4; bedienbar am Display und vom Master (RPDO 0x210) |
+| 0x2002 Ausgangs-Bitmaske | folgt 0x2000 und umgekehrt (SDO) |
+| 0x2003 Digitale Eingänge | D1 = Taster USER, D2–D4 = langsamer Zähler |
+| 0x2001 Analoge Eingänge | Dreiecksignale ±1000, geglättet mit der Filterzeit 0x2103 |
+| 0x2100 Temperatur | träge Strecke, Stellgröße ist der Sollwert 0x2101 |
+
+Ohne CAN-Bus läuft die Oberfläche weiter; die Kopfzeile zeigt den Zustand des Knotens.
+
+## Auf dem Board zu prüfen
+
+Im CI wird nur gebaut. Auf Hardware ist noch nichts getestet.
+
+1. **CAN-Pins:** `Core/Inc/board_can.h` nimmt FDCAN2 an PB12 (RX) und PB13 (TX) an.
+   Das ist eine Annahme ohne Schaltplan von Board und Shield und muss an die Pins
+   angepasst werden, auf denen das Shield CAN_RX/CAN_TX führt.
+2. Display: Bild, Farben (RGB565) und Ausrichtung; Touch: Lage und Richtung der
+   Koordinaten.
+3. CAN: Heartbeat 0x710 (1 s) und TPDOs 0x190/0x290 bei 500 kbit/s; Ausgänge über
+   RPDO 0x210 bzw. SDO schalten LEDs und Anzeige; Abschlusswiderstand am Shield.
+4. Sprachwechsel de/en: alle Texte wechseln, Umlaute und „°“ erscheinen korrekt.
+5. Markenfarben und Wortmarke in `App/ui_brand.h` sind Platzhalter.
