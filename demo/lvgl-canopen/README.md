@@ -91,6 +91,21 @@ STM32_Programmer_CLI -c port=SWD -w release/lvgl-canopen-demo.bin 0x08000000 -v 
 Nach Änderungen am Code die Datei neu bauen und aus `build/Release/` nach `release/`
 kopieren.
 
+## CI und Releases
+
+Der Workflow [`build.yml`](../../.github/workflows/build.yml) baut bei jedem Push auf
+`main` und in Pull Requests die Firmware (Debug und Release) und den nativen Port. Die
+Ergebnisse hängen als Artefakte am jeweiligen Lauf unter **Actions**.
+
+Ein Release mit der Firmware (`.bin`, `.hex`, `.elf`, `SHA256SUMS.txt`) entsteht so:
+
+- einen Tag `v…` pushen, z. B. `git tag v0.1.0 && git push origin v0.1.0`, oder
+- **Actions → Build & Release → Run workflow** und bei „version“ z. B. `v0.1.0` eintragen.
+
+Versionen mit Zusatz (`v0.1.0-rc1`) werden als Vorabversion markiert. Pull Requests, die
+der AI-Agent anlegt, starten den Workflow nicht von selbst; dafür den PR einmal schließen
+und wieder öffnen.
+
 ## Aufbau
 
 | Ordner | Inhalt |
