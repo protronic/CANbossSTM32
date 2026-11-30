@@ -1,0 +1,101 @@
+# Temporaerer Test der Modell-Varianten (wird geschlossen)
+name: variants-debug
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  v:
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [ai:claude, ai:mistral-large]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {contents: read}
+    env:
+      ISSUE_NR: "999"
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test-Ereignis
+        env:
+          L: ${{ matrix.label }}
+        run: |
+          printf '{"issue":{"number":999,"title":"Test","body":"Lies CLAUDE.md und nenne in einem Satz die Toolchain. Aendere keine Dateien.","user":{"login":"t"}},"label":{"name":"%s"},"sender":{"login":"t"},"repository":{"default_branch":"main"}}' "$L" > "$RUNNER_TEMP/event.json"
+          echo "AGENT_EVENT_PATH=$RUNNER_TEMP/event.json" >> "$GITHUB_ENV"
+      - name: Modell bestimmen
+        env:
+          LABEL: ${{ matrix.label }}
+          COMMENT: ${{ github.event.comment.body }}
+        run: |
+          v=""
+          case "$LABEL" in ai:claude-opus) v=claude-opus;; ai:claude) v=claude;; ai:mistral-large) v=mistral-large;; ai:mistral) v=mistral;; esac
+          if [ -z "$v" ]; then
+            if   grep -q '@claude-opus' <<<"$COMMENT"; then v=claude-opus
+            elif grep -q '@mistral-large' <<<"$COMMENT"; then v=mistral-large
+            elif grep -q '@mistral' <<<"$COMMENT"; then v=mistral
+            else v=claude; fi
+          fi
+          case "$v" in
+            claude)        b=claude;  m="claude-sonnet-5-5"; mm="";              t="150"; n="Claude Sonnet 5.5"; mail=noreply@anthropic.com ;;
+            claude-opus)   b=claude;  m="claude-opus-5-5"; mm="";              t="150"; n="Claude Opus 5.5";   mail=noreply@anthropic.com ;;
+            mistral)       b=mistral; m="";              mm="mistral/zai-glm-5-3"; t="300"; n="GLM-5.3 (Mistral)"; mail=noreply@mistral.ai ;;
+            mistral-large) b=mistral; m="";              mm="mistral/mistral-large-4"; t="300"; n="Mistral Large 4";   mail=noreply@mistral.ai ;;
+          esac
+          { echo "VARIANT=$v"; echo "BACKEND=$b"; echo "AGENT_MODEL=$m"; echo "MISTRAL_MODEL=$mm"
+            echo "MAX_TURNS=$t"; echo "AGENT_NAME=$n"; echo "AGENT_MAIL=$mail"; } >> "$GITHUB_ENV"
+          echo "Variante: $v -> $n (max. $t Schritte)"
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Agent SDK installieren
+        run: pip install --quiet "claude-agent-sdk==0.2.189"
+
+      - name: LiteLLM-Proxy fuer Mistral starten
+        if: env.BACKEND == 'mistral'
+        env:
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+        run: |
+          if [ -z "$MISTRAL_API_KEY" ]; then echo "::error::Secret MISTRAL_API_KEY fehlt"; exit 1; fi
+          key="sk-$(openssl rand -hex 32)"
+          echo "::add-mask::$key"
+          echo "LITELLM_KEY=$key" >> "$GITHUB_ENV"
+          echo "Installiere LiteLLM (ca. 30-60 s) ..."
+          pip install --quiet uv
+          uv pip install --system --quiet "litellm[proxy]==1.111.1"
+          echo "Starte LiteLLM-Proxy ..."
+          cat > "$RUNNER_TEMP/litellm.yaml" <<EOF
+          model_list:
+            - model_name: agent-model
+              litellm_params:
+                model: ${MISTRAL_MODEL}
+                api_key: os.environ/MISTRAL_API_KEY
+          litellm_settings:
+            drop_params: true
+          EOF
+          LITELLM_MASTER_KEY="$key" nohup litellm --config "$RUNNER_TEMP/litellm.yaml" --host 127.0.0.1 --port 4000 > "$RUNNER_TEMP/litellm.log" 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:4000/health/liveliness >/dev/null && break; sleep 2; done
+          curl -sf http://127.0.0.1:4000/health/liveliness >/dev/null || { tail -n 30 "$RUNNER_TEMP/litellm.log"; exit 1; }
+          {
+            echo "ANTHROPIC_BASE_URL=http://127.0.0.1:4000"
+            echo "AGENT_MODEL=agent-model"
+            echo "ANTHROPIC_MODEL=agent-model"
+            echo "ANTHROPIC_SMALL_FAST_MODEL=agent-model"
+            echo "ANTHROPIC_DEFAULT_OPUS_MODEL=agent-model"
+            echo "ANTHROPIC_DEFAULT_SONNET_MODEL=agent-model"
+            echo "ANTHROPIC_DEFAULT_HAIKU_MODEL=agent-model"
+            echo "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1"
+          } >> "$GITHUB_ENV"
+
+      - name: Agent ausfuehren
+        id: agent
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ env.BACKEND == 'mistral' && env.LITELLM_KEY || secrets.CLAUDE_API_KEY }}
+        run: python .github/scripts/ai_agent.py
+
+      - name: Ergebnis
+        if: always()
+        run: |
+          echo "::notice title=${{ matrix.label }} ($AGENT_NAME) Status::$(cat "$RUNNER_TEMP/agent_status" 2>/dev/null) | $(tr '\n' ' ' < "$RUNNER_TEMP/agent_result.md" | cut -c1-400)"
