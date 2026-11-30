@@ -7,7 +7,7 @@ Toolchain und Build-Befehle werden hier ergänzt, sobald sie feststehen.
 ## Befehle
 _Noch offen — z. B. Build, Flash-freie Prüfung (Größe/Map), Unit-Tests auf dem Host._
 
-## Arbeiten über GitHub (AI Coding Agent: `/fix` = Claude, `@mistral` = Mistral)
+## Arbeiten über GitHub (AI Coding Agent: `@claude` = Claude, `@mistral` = Mistral)
 - Antworte in Issues und PRs auf Deutsch.
 - Nicht selbst committen oder pushen: Das übernimmt der Workflow `ai-agent.yml`
   (Branch `ai/issue-…` plus Pull Request bzw. Commit auf den PR-Branch); gemergt wird
