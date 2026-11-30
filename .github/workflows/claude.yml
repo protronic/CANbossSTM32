@@ -52,7 +52,5 @@ jobs:
           anthropic_organization_id: 47126995-4ba9-45e4-8754-e56f5d39cecd
           anthropic_service_account_id: svac_01ERAEQwvkJruXFeVyMEL31Y
           anthropic_workspace_id: wrkspc_01AeNgXznCv6sTFRiLQbgBLJ
-          # Voruebergehend: volle Ausgabe im Log zur Fehlersuche (Repo ist privat)
-          show_full_output: "true"
           claude_args: |
             --max-turns 40
