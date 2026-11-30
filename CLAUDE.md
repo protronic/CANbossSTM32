@@ -7,11 +7,13 @@ Toolchain und Build-Befehle werden hier ergänzt, sobald sie feststehen.
 ## Befehle
 _Noch offen — z. B. Build, Flash-freie Prüfung (Größe/Map), Unit-Tests auf dem Host._
 
-## Arbeiten über GitHub (@claude in Issues/PRs)
+## Arbeiten über GitHub (AI Coding Agent: `@claude` = Claude, `@mistral` = Mistral)
 - Antworte in Issues und PRs auf Deutsch.
-- Nie direkt auf `main` pushen. Änderungen nur auf einem eigenen `claude/...`-Branch
-  bzw. bei PR-Kommentaren auf dem PR-Branch; gemergt wird nach Review durch einen Menschen.
-- Ist eine Anforderung unklar, stelle die Rückfrage als Kommentar im Issue, statt zu raten.
+- Nicht selbst committen oder pushen: Das übernimmt der Workflow `ai-agent.yml`
+  (Branch `ai/issue-…` plus Pull Request bzw. Commit auf den PR-Branch); gemergt wird
+  nach Review durch einen Menschen.
+- Ist eine Anforderung unklar, ändere nichts und formuliere die Rückfragen in deiner
+  Zusammenfassung, statt zu raten.
 - Hardware ist im CI-Runner nicht verfügbar: nichts flashen, nichts auf Zielhardware
   testen. Im PR beschreiben, was auf dem Board zu prüfen ist.
 - Keine generierten Dateien (z. B. STM32CubeMX-Code außerhalb der USER-CODE-Blöcke)
