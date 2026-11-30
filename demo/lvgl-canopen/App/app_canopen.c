@@ -15,6 +15,19 @@ static CANopenNodeSTM32 node;
 static bool running;
 static uint32_t od_primask;
 
+/**
+ * canopen_app_init() meldet einen Fehler beim Kommunikations-Reset nicht weiter (es liefert
+ * auch dann 0). Sicher erkennbar ist der Erfolg daran, dass der Stack am Ende den CAN in den
+ * Normalbetrieb geschaltet hat. Ohne diese Pruefung arbeitet CO_process() auf nicht
+ * initialisierten Objekten (HardFault, die Anzeige bleibt schwarz).
+ */
+static bool stack_started(void)
+{
+    const CO_t *co = node.canOpenStack;
+
+    return (co != NULL) && (co->CANmodule != NULL) && co->CANmodule->CANnormal;
+}
+
 bool app_canopen_init(void)
 {
     running = false;
@@ -29,7 +42,7 @@ bool app_canopen_init(void)
     node.desiredNodeID = APP_CANOPEN_NODE_ID;
     node.baudrate = BOARD_CAN_BITRATE_KBIT;
 
-    running = (canopen_app_init(&node) == 0) && board_can_ok();
+    running = (canopen_app_init(&node) == 0) && board_can_ok() && stack_started();
     return running;
 }
 
@@ -37,6 +50,8 @@ void app_canopen_process(void)
 {
     if (running) {
         canopen_app_process();
+        /* Ein Kommunikations-Reset (NMT) baut den Stack neu auf und kann dabei scheitern */
+        running = stack_started();
     }
 }
 
