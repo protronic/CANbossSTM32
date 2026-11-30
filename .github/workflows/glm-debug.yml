@@ -1,0 +1,73 @@
+# Temporaerer Test: GLM-5.3 ueber Mistral (wird geschlossen)
+name: glm-debug
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  glm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {contents: read}
+    env:
+      BACKEND: mistral
+      ISSUE_NR: "999"
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test-Ereignis
+        run: |
+          cat > "$RUNNER_TEMP/event.json" <<'EOF'
+          {"issue": {"number": 999, "title": "Test", "body": "Lies CLAUDE.md und nenne in einem Satz die Toolchain. Aendere keine Dateien.", "user": {"login": "test"}},
+           "label": {"name": "ai:mistral"}, "sender": {"login": "test"}, "repository": {"default_branch": "main"}}
+          EOF
+          echo "AGENT_EVENT_PATH=$RUNNER_TEMP/event.json" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Agent SDK installieren
+        run: pip install --quiet "claude-agent-sdk==0.2.189"
+
+      - name: LiteLLM-Proxy fuer Mistral starten
+        if: env.BACKEND == 'mistral'
+        env:
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+        run: |
+          if [ -z "$MISTRAL_API_KEY" ]; then echo "::error::Secret MISTRAL_API_KEY fehlt"; exit 1; fi
+          key="sk-$(openssl rand -hex 32)"
+          echo "::add-mask::$key"
+          echo "LITELLM_KEY=$key" >> "$GITHUB_ENV"
+          echo "Installiere LiteLLM (ca. 30-60 s) ..."
+          pip install --quiet uv
+          uv pip install --system --quiet "litellm[proxy]==1.111.1"
+          echo "Starte LiteLLM-Proxy ..."
+          cat > "$RUNNER_TEMP/litellm.yaml" <<'EOF'
+          model_list:
+            - model_name: devstral
+              litellm_params:
+                model: mistral/zai-glm-5-3
+                api_key: os.environ/MISTRAL_API_KEY
+          litellm_settings:
+            drop_params: true
+          EOF
+          LITELLM_MASTER_KEY="$key" nohup litellm --config "$RUNNER_TEMP/litellm.yaml" --host 127.0.0.1 --port 4000 > "$RUNNER_TEMP/litellm.log" 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:4000/health/liveliness >/dev/null && break; sleep 2; done
+          curl -sf http://127.0.0.1:4000/health/liveliness >/dev/null || { tail -n 30 "$RUNNER_TEMP/litellm.log"; exit 1; }
+          {
+            echo "ANTHROPIC_BASE_URL=http://127.0.0.1:4000"
+            echo "AGENT_MODEL=devstral"
+            echo "ANTHROPIC_MODEL=devstral"
+            echo "ANTHROPIC_SMALL_FAST_MODEL=devstral"
+            echo "ANTHROPIC_DEFAULT_OPUS_MODEL=devstral"
+            echo "ANTHROPIC_DEFAULT_SONNET_MODEL=devstral"
+            echo "ANTHROPIC_DEFAULT_HAIKU_MODEL=devstral"
+            echo "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1"
+          } >> "$GITHUB_ENV"
+
+      - name: Agent ausfuehren
+        id: agent
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ env.BACKEND == 'mistral' && env.LITELLM_KEY || secrets.CLAUDE_API_KEY }}
+          MAX_TURNS: ${{ env.BACKEND == 'mistral' && '80' || '60' }}
+        run: python .github/scripts/ai_agent.py; echo "::notice title=GLM-Ergebnis::$(tr '\n' ' ' < "$RUNNER_TEMP/agent_result.md" | cut -c1-600)"
+
