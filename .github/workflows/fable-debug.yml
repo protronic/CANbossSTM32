@@ -1,0 +1,117 @@
+# Temporaerer Test: Fable-Orchestrator + parallele Worker (wird geschlossen)
+name: fable-debug
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  v:
+    strategy:
+      fail-fast: false
+      matrix:
+        label: ["ai:claude", "ai:claude-opus", "ai:mistral"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {contents: read}
+    env:
+      ISSUE_NR: "999"
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test-Ereignis
+        env:
+          L: ${{ matrix.label }}
+        run: |
+          printf '{"issue":{"number":999,"title":"Funktionstest Subagenten","body":"Dies ist ein Funktionstest. Starte ZWEI worker-Subagenten gleichzeitig (zwei Agent-Aufrufe in einer Antwort): Worker 1 liest CLAUDE.md und nennt die Toolchain in einem Satz. Worker 2 liest README.md und nennt den Titel der Datei. Fasse danach beide Antworten in zwei Saetzen zusammen. Aendere keine Dateien.","user":{"login":"t"}},"label":{"name":"%s"},"sender":{"login":"t"},"repository":{"default_branch":"main"}}' "$L" > "$RUNNER_TEMP/event.json"
+          echo "AGENT_EVENT_PATH=$RUNNER_TEMP/event.json" >> "$GITHUB_ENV"
+      - name: Modell bestimmen
+        env:
+          LABEL: ${{ matrix.label }}
+          COMMENT: ${{ github.event.comment.body }}
+        run: |
+          v=""
+          case "$LABEL" in ai:claude-opus) v=claude-opus;; ai:claude) v=claude;; ai:mistral-large) v=mistral-large;; ai:mistral) v=mistral;; esac
+          if [ -z "$v" ]; then
+            if   grep -q '@claude-opus' <<<"$COMMENT"; then v=claude-opus
+            elif grep -q '@mistral-large' <<<"$COMMENT"; then v=mistral-large
+            elif grep -q '@mistral' <<<"$COMMENT"; then v=mistral
+            else v=claude; fi
+          fi
+          # BACKEND: hybrid/mistral = ueber LiteLLM-Proxy, claude = direkt zur Anthropic-API
+          # main = Modellname des Hauptagenten, up/wup = Upstream-Modelle im Proxy, sm = Modell der Worker-Subagenten
+          case "$v" in
+            claude)        b=hybrid;  main="claude-fable-5-2"; up="anthropic/claude-fable-5-2"; wup="mistral/zai-glm-5-3"; sm="worker-model"; t="150"; n="Claude Fable 5.2 + GLM-5.3-Worker"; mail=noreply@anthropic.com ;;
+            claude-opus)   b=claude;  main="claude-opus-5-5"; up=""; wup=""; sm="claude-sonnet-5-5"; t="150"; n="Claude Opus 5.5"; mail=noreply@anthropic.com ;;
+            mistral)       b=mistral; main="agent-model"; up="mistral/zai-glm-5-3"; wup="mistral/zai-glm-5-3"; sm="worker-model"; t="300"; n="GLM-5.3 (Mistral)"; mail=noreply@mistral.ai ;;
+            mistral-large) b=mistral; main="agent-model"; up="mistral/mistral-large-4"; wup="mistral/mistral-large-4"; sm="worker-model"; t="300"; n="Mistral Large 4"; mail=noreply@mistral.ai ;;
+          esac
+          { echo "VARIANT=$v"; echo "BACKEND=$b"; echo "AGENT_MODEL=$main"; echo "MAIN_UPSTREAM=$up"; echo "WORKER_UPSTREAM=$wup"
+            echo "SUBAGENT_MODEL=$sm"; echo "MAX_TURNS=$t"; echo "AGENT_NAME=$n"; echo "AGENT_MAIL=$mail"; } >> "$GITHUB_ENV"
+          echo "Variante: $v -> $n (max. $t Schritte)"
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Agent SDK installieren
+        run: pip install --quiet "claude-agent-sdk==0.2.189"
+
+      # LiteLLM-Proxy (nur im Job, 127.0.0.1): der Agent SDK kennt nur EINE Basis-URL. Der Proxy leitet den
+      # Hauptagenten (z. B. Claude Fable) an Anthropic und die Worker-Subagenten an Mistral (GLM) weiter.
+      - name: LiteLLM-Proxy starten (Modell-Routing)
+        if: env.BACKEND != 'claude'
+        env:
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          CLAUDE_UPSTREAM_KEY: ${{ secrets.CLAUDE_API_KEY }}
+        run: |
+          if [ -z "$MISTRAL_API_KEY" ]; then echo "::error::Secret MISTRAL_API_KEY fehlt"; exit 1; fi
+          mainkey=MISTRAL_API_KEY
+          if [ "$BACKEND" = hybrid ]; then
+            if [ -z "$CLAUDE_UPSTREAM_KEY" ]; then echo "::error::Secret CLAUDE_API_KEY fehlt"; exit 1; fi
+            mainkey=CLAUDE_UPSTREAM_KEY
+          fi
+          key="sk-$(openssl rand -hex 32)"
+          echo "::add-mask::$key"
+          echo "LITELLM_KEY=$key" >> "$GITHUB_ENV"
+          echo "Installiere LiteLLM (ca. 30-60 s) ..."
+          pip install --quiet uv
+          uv pip install --system --quiet "litellm[proxy]==1.111.1"
+          echo "Starte LiteLLM-Proxy ..."
+          cat > "$RUNNER_TEMP/litellm.yaml" <<EOF
+          model_list:
+            - model_name: ${AGENT_MODEL}
+              litellm_params:
+                model: ${MAIN_UPSTREAM}
+                api_key: os.environ/${mainkey}
+            - model_name: worker-model
+              litellm_params:
+                model: ${WORKER_UPSTREAM}
+                api_key: os.environ/MISTRAL_API_KEY
+          litellm_settings:
+            drop_params: true
+          EOF
+          LITELLM_MASTER_KEY="$key" nohup litellm --config "$RUNNER_TEMP/litellm.yaml" --host 127.0.0.1 --port 4000 > "$RUNNER_TEMP/litellm.log" 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:4000/health/liveliness >/dev/null && break; sleep 2; done
+          curl -sf http://127.0.0.1:4000/health/liveliness >/dev/null || { tail -n 30 "$RUNNER_TEMP/litellm.log"; exit 1; }
+          {
+            echo "ANTHROPIC_BASE_URL=http://127.0.0.1:4000"
+            echo "ANTHROPIC_MODEL=$AGENT_MODEL"
+            echo "ANTHROPIC_DEFAULT_OPUS_MODEL=$AGENT_MODEL"
+            echo "ANTHROPIC_DEFAULT_SONNET_MODEL=worker-model"
+            echo "ANTHROPIC_DEFAULT_HAIKU_MODEL=worker-model"
+            echo "ANTHROPIC_SMALL_FAST_MODEL=worker-model"
+            echo "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1"
+          } >> "$GITHUB_ENV"
+
+      - name: Agent ausfuehren
+        id: agent
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ env.BACKEND == 'claude' && secrets.CLAUDE_API_KEY || env.LITELLM_KEY }}
+        run: python .github/scripts/ai_agent.py | tee "$RUNNER_TEMP/agent.log"
+
+      - name: Ergebnis
+        if: always()
+        run: |
+          echo "::notice title=${{ matrix.label }} | $AGENT_NAME::$(tail -n 1 "$RUNNER_TEMP/agent.log" | cut -c1-400)"
+          echo "::notice title=${{ matrix.label }} Zusammenfassung::$(tr '\n' ' ' < "$RUNNER_TEMP/agent_result.md" | cut -c1-500)"
+          echo "::notice title=${{ matrix.label }} Ablauf::$(grep -E '^\[Subagent|^\[Fehler|\[worker\] \[Tool\]' "$RUNNER_TEMP/agent.log" | head -n 12 | tr '\n' ' ' | cut -c1-900)"
+          if [ -f "$RUNNER_TEMP/litellm.log" ]; then echo "::notice title=${{ matrix.label }} Proxy::Anfragen: $(grep -c 'POST /v1/messages' "$RUNNER_TEMP/litellm.log") | Fehlerzeilen: $(grep -ciE 'error|exception' "$RUNNER_TEMP/litellm.log") | $(grep -iE 'error|exception' "$RUNNER_TEMP/litellm.log" | head -n 3 | tr '\n' ' ' | cut -c1-600)"; fi
