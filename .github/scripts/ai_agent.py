@@ -61,7 +61,8 @@ was du geaendert hast, das Build-/Testergebnis und was ein Mensch noch pruefen m
 
 
 async def run() -> int:
-    with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+    event_path = os.environ.get("AGENT_EVENT_PATH") or os.environ["GITHUB_EVENT_PATH"]
+    with open(event_path, encoding="utf-8") as f:
         event = json.load(f)
 
     options = ClaudeAgentOptions(

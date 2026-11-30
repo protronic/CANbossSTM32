@@ -24,7 +24,7 @@ jobs:
            "comment": {"body": "/fix Bitte eine kurze README.md auf Deutsch anlegen (Titel, ein Satz Beschreibung, Abschnitt Build mit Platzhalter).", "user": {"login": "test"}},
            "repository": {"default_branch": "main"}}
           EOF
-          echo "GITHUB_EVENT_PATH=$RUNNER_TEMP/event.json" >> "$GITHUB_ENV"
+          echo "AGENT_EVENT_PATH=$RUNNER_TEMP/event.json" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
