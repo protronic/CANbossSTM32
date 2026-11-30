@@ -1,0 +1,631 @@
+{
+  "fileInfo": {
+    "fileVersion": "1",
+    "description": "Meta project (display texts) for Demo-IO",
+    "creationTime": "2026-07-15T00:00:00Z",
+    "createdBy": "Protronic",
+    "modificationTime": "2026-07-15T00:00:00Z",
+    "modifiedBy": "Protronic"
+  },
+  "deviceInfo": {
+    "vendorName": "Protronic",
+    "productName": "Demo-IO",
+    "orderCode": "",
+    "baudRate10": false,
+    "baudRate20": false,
+    "baudRate50": false,
+    "baudRate125": true,
+    "baudRate250": true,
+    "baudRate500": true,
+    "baudRate800": false,
+    "baudRate1000": true,
+    "baudRateAuto": false,
+    "lssSlave": false,
+    "lssMaster": false
+  },
+  "deviceCommissioning": {
+    "nodeId": 0,
+    "nodeName": "",
+    "baudrate": 0
+  },
+  "objects": {
+    "2000": {
+      "disabled": false,
+      "name": "Digitale Ausgaenge",
+      "alias": "",
+      "description": "",
+      "objectType": "OBJECT_TYPE_ARRAY",
+      "countLabel": "",
+      "storageGroup": "",
+      "flagsPDO": false,
+      "subObjects": {
+        "00": {
+          "name": "Highest sub-index supported",
+          "alias": "",
+          "dataType": "UNSIGNED8",
+          "sdo": "ACCESS_SDO_RO",
+          "pdo": "ACCESS_PDO_NO",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0x04",
+          "actualValue": "",
+          "lowLimit": "",
+          "highLimit": "",
+          "stringLengthMin": 0
+        },
+        "01": {
+          "name": "Ausgang 1",
+          "alias": "",
+          "dataType": "BOOLEAN",
+          "sdo": "ACCESS_SDO_RW",
+          "pdo": "ACCESS_PDO_R",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0",
+          "actualValue": "",
+          "lowLimit": "",
+          "highLimit": "",
+          "stringLengthMin": 0,
+          "meta": {
+            "texts": {
+              "label:de": "Ausgang 1",
+              "label:en": "Output 1",
+              "value.0:de": "Aus",
+              "value.0:en": "Off",
+              "value.1:de": "Ein",
+              "value.1:en": "On"
+            },
+            "metaRef": "",
+            "textExport": [],
+            "multiplier": ""
+          }
+        },
+        "02": {
+          "name": "Ausgang 2",
+          "alias": "",
+          "dataType": "BOOLEAN",
+          "sdo": "ACCESS_SDO_RW",
+          "pdo": "ACCESS_PDO_R",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0",
+          "actualValue": "",
+          "lowLimit": "",
+          "highLimit": "",
+          "stringLengthMin": 0,
+          "meta": {
+            "texts": {
+              "label:de": "Ausgang 2",
+              "label:en": "Output 2",
+              "value.0:de": "Aus",
+              "value.0:en": "Off",
+              "value.1:de": "Ein",
+              "value.1:en": "On"
+            },
+            "metaRef": "",
+            "textExport": [],
+            "multiplier": ""
+          }
+        },
+        "03": {
+          "name": "Ausgang 3",
+          "alias": "",
+          "dataType": "BOOLEAN",
+          "sdo": "ACCESS_SDO_RW",
+          "pdo": "ACCESS_PDO_R",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0",
+          "actualValue": "",
+          "lowLimit": "",
+          "highLimit": "",
+          "stringLengthMin": 0,
+          "meta": {
+            "texts": {
+              "label:de": "Ausgang 3",
+              "label:en": "Output 3",
+              "value.0:de": "Aus",
+              "value.0:en": "Off",
+              "value.1:de": "Ein",
+              "value.1:en": "On"
+            },
+            "metaRef": "",
+            "textExport": [],
+            "multiplier": ""
+          }
+        },
+        "04": {
+          "name": "Ausgang 4",
+          "alias": "",
+          "dataType": "BOOLEAN",
+          "sdo": "ACCESS_SDO_RW",
+          "pdo": "ACCESS_PDO_R",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0",
+          "actualValue": "",
+          "lowLimit": "",
+          "highLimit": "",
+          "stringLengthMin": 0,
+          "meta": {
+            "texts": {
+              "label:de": "Ausgang 4",
+              "label:en": "Output 4",
+              "value.0:de": "Aus",
+              "value.0:en": "Off",
+              "value.1:de": "Ein",
+              "value.1:en": "On"
+            },
+            "metaRef": "",
+            "textExport": [],
+            "multiplier": ""
+          }
+        }
+      },
+      "meta": {
+        "texts": {
+          "label:de": "Dig. Ausgänge",
+          "label:en": "Dig. outputs"
+        },
+        "metaRef": "",
+        "textExport": [],
+        "multiplier": ""
+      }
+    },
+    "2001": {
+      "disabled": false,
+      "name": "Analoge Eingaenge",
+      "alias": "",
+      "description": "",
+      "objectType": "OBJECT_TYPE_ARRAY",
+      "countLabel": "",
+      "storageGroup": "",
+      "flagsPDO": false,
+      "subObjects": {
+        "00": {
+          "name": "Highest sub-index supported",
+          "alias": "",
+          "dataType": "UNSIGNED8",
+          "sdo": "ACCESS_SDO_RO",
+          "pdo": "ACCESS_PDO_NO",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0x04",
+          "actualValue": "",
+          "lowLimit": "",
+          "highLimit": "",
+          "stringLengthMin": 0
+        },
+        "01": {
+          "name": "Eingang 1",
+          "alias": "",
+          "dataType": "INTEGER16",
+          "sdo": "ACCESS_SDO_RO",
+          "pdo": "ACCESS_PDO_TR",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0",
+          "actualValue": "",
+          "lowLimit": "-1000",
+          "highLimit": "1000",
+          "stringLengthMin": 0,
+          "meta": {
+            "texts": {
+              "label:de": "Eingang 1",
+              "label:en": "Input 1",
+              "unit:de": "V"
+            },
+            "metaRef": "",
+            "textExport": [],
+            "multiplier": "0.01"
+          }
+        },
+        "02": {
+          "name": "Eingang 2",
+          "alias": "",
+          "dataType": "INTEGER16",
+          "sdo": "ACCESS_SDO_RO",
+          "pdo": "ACCESS_PDO_TR",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0",
+          "actualValue": "",
+          "lowLimit": "-1000",
+          "highLimit": "1000",
+          "stringLengthMin": 0,
+          "meta": {
+            "texts": {
+              "label:de": "Eingang 2",
+              "label:en": "Input 2",
+              "unit:de": "V"
+            },
+            "metaRef": "",
+            "textExport": [],
+            "multiplier": "0.01"
+          }
+        },
+        "03": {
+          "name": "Eingang 3",
+          "alias": "",
+          "dataType": "INTEGER16",
+          "sdo": "ACCESS_SDO_RO",
+          "pdo": "ACCESS_PDO_TR",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0",
+          "actualValue": "",
+          "lowLimit": "-1000",
+          "highLimit": "1000",
+          "stringLengthMin": 0,
+          "meta": {
+            "texts": {
+              "label:de": "Eingang 3",
+              "label:en": "Input 3",
+              "unit:de": "V"
+            },
+            "metaRef": "",
+            "textExport": [],
+            "multiplier": "0.01"
+          }
+        },
+        "04": {
+          "name": "Eingang 4",
+          "alias": "",
+          "dataType": "INTEGER16",
+          "sdo": "ACCESS_SDO_RO",
+          "pdo": "ACCESS_PDO_TR",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0",
+          "actualValue": "",
+          "lowLimit": "-1000",
+          "highLimit": "1000",
+          "stringLengthMin": 0,
+          "meta": {
+            "texts": {
+              "label:de": "Eingang 4",
+              "label:en": "Input 4",
+              "unit:de": "V"
+            },
+            "metaRef": "",
+            "textExport": [],
+            "multiplier": "0.01"
+          }
+        }
+      },
+      "meta": {
+        "texts": {
+          "label:de": "Analogeingänge",
+          "label:en": "Analog inputs"
+        },
+        "metaRef": "",
+        "textExport": [],
+        "multiplier": ""
+      }
+    },
+    "2002": {
+      "disabled": false,
+      "name": "Digitale Ausgaenge Maske",
+      "alias": "",
+      "description": "",
+      "objectType": "OBJECT_TYPE_VAR",
+      "countLabel": "",
+      "storageGroup": "",
+      "flagsPDO": false,
+      "subObjects": {
+        "00": {
+          "name": "",
+          "alias": "",
+          "dataType": "UNSIGNED8",
+          "sdo": "ACCESS_SDO_RW",
+          "pdo": "ACCESS_PDO_NO",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0x00",
+          "actualValue": "",
+          "lowLimit": "0",
+          "highLimit": "15",
+          "stringLengthMin": 0
+        }
+      },
+      "meta": {
+        "texts": {
+          "description:de": "Bitmaske der Ausgänge, die von der Steuerung geschaltet werden dürfen.",
+          "description:en": "Bit mask of the outputs the controller may switch.",
+          "label:de": "Ausgangsmaske",
+          "label:en": "Output mask"
+        },
+        "metaRef": "",
+        "textExport": [],
+        "multiplier": ""
+      }
+    },
+    "2003": {
+      "disabled": false,
+      "name": "Digitale Eingaenge",
+      "alias": "",
+      "description": "",
+      "objectType": "OBJECT_TYPE_ARRAY",
+      "countLabel": "",
+      "storageGroup": "",
+      "flagsPDO": false,
+      "subObjects": {
+        "00": {
+          "name": "Highest sub-index supported",
+          "alias": "",
+          "dataType": "UNSIGNED8",
+          "sdo": "ACCESS_SDO_RO",
+          "pdo": "ACCESS_PDO_NO",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0x04",
+          "actualValue": "",
+          "lowLimit": "",
+          "highLimit": "",
+          "stringLengthMin": 0
+        },
+        "01": {
+          "name": "Eingang D1",
+          "alias": "",
+          "dataType": "BOOLEAN",
+          "sdo": "ACCESS_SDO_RO",
+          "pdo": "ACCESS_PDO_TR",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0",
+          "actualValue": "",
+          "lowLimit": "",
+          "highLimit": "",
+          "stringLengthMin": 0,
+          "meta": {
+            "texts": {
+              "label:de": "Eingang D1",
+              "label:en": "Input D1",
+              "value.0:de": "Aus",
+              "value.0:en": "Off",
+              "value.1:de": "Ein",
+              "value.1:en": "On"
+            },
+            "metaRef": "",
+            "textExport": [],
+            "multiplier": ""
+          }
+        },
+        "02": {
+          "name": "Eingang D2",
+          "alias": "",
+          "dataType": "BOOLEAN",
+          "sdo": "ACCESS_SDO_RO",
+          "pdo": "ACCESS_PDO_TR",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0",
+          "actualValue": "",
+          "lowLimit": "",
+          "highLimit": "",
+          "stringLengthMin": 0,
+          "meta": {
+            "texts": {
+              "label:de": "Eingang D2",
+              "label:en": "Input D2",
+              "value.0:de": "Aus",
+              "value.0:en": "Off",
+              "value.1:de": "Ein",
+              "value.1:en": "On"
+            },
+            "metaRef": "",
+            "textExport": [],
+            "multiplier": ""
+          }
+        },
+        "03": {
+          "name": "Eingang D3",
+          "alias": "",
+          "dataType": "BOOLEAN",
+          "sdo": "ACCESS_SDO_RO",
+          "pdo": "ACCESS_PDO_TR",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0",
+          "actualValue": "",
+          "lowLimit": "",
+          "highLimit": "",
+          "stringLengthMin": 0,
+          "meta": {
+            "texts": {
+              "label:de": "Eingang D3",
+              "label:en": "Input D3",
+              "value.0:de": "Aus",
+              "value.0:en": "Off",
+              "value.1:de": "Ein",
+              "value.1:en": "On"
+            },
+            "metaRef": "",
+            "textExport": [],
+            "multiplier": ""
+          }
+        },
+        "04": {
+          "name": "Eingang D4",
+          "alias": "",
+          "dataType": "BOOLEAN",
+          "sdo": "ACCESS_SDO_RO",
+          "pdo": "ACCESS_PDO_TR",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0",
+          "actualValue": "",
+          "lowLimit": "",
+          "highLimit": "",
+          "stringLengthMin": 0,
+          "meta": {
+            "texts": {
+              "label:de": "Eingang D4",
+              "label:en": "Input D4",
+              "value.0:de": "Aus",
+              "value.0:en": "Off",
+              "value.1:de": "Ein",
+              "value.1:en": "On"
+            },
+            "metaRef": "",
+            "textExport": [],
+            "multiplier": ""
+          }
+        }
+      },
+      "meta": {
+        "texts": {
+          "label:de": "Dig. Eingänge",
+          "label:en": "Dig. inputs"
+        },
+        "metaRef": "",
+        "textExport": [],
+        "multiplier": ""
+      }
+    },
+    "2100": {
+      "disabled": false,
+      "name": "Temperatur",
+      "alias": "",
+      "description": "",
+      "objectType": "OBJECT_TYPE_VAR",
+      "countLabel": "",
+      "storageGroup": "",
+      "flagsPDO": false,
+      "subObjects": {
+        "00": {
+          "name": "",
+          "alias": "",
+          "dataType": "REAL32",
+          "sdo": "ACCESS_SDO_RO",
+          "pdo": "ACCESS_PDO_TR",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0.0",
+          "actualValue": "",
+          "lowLimit": "",
+          "highLimit": "",
+          "stringLengthMin": 0
+        }
+      },
+      "meta": {
+        "texts": {
+          "description:de": "Temperatur des Gehäuses, gemessen auf der Hauptplatine. Wird zyklisch per TPDO gesendet.",
+          "description:en": "Housing temperature, measured on the main board. Sent cyclically by TPDO.",
+          "label:de": "Temperatur",
+          "label:en": "Temperature",
+          "tooltip:de": "Gemessene Gerätetemperatur",
+          "tooltip:en": "Measured device temperature",
+          "unit:de": "°C"
+        },
+        "metaRef": "",
+        "textExport": [
+          "tooltip"
+        ],
+        "multiplier": ""
+      }
+    },
+    "2101": {
+      "disabled": false,
+      "name": "Sollwert",
+      "alias": "",
+      "description": "",
+      "objectType": "OBJECT_TYPE_VAR",
+      "countLabel": "",
+      "storageGroup": "",
+      "flagsPDO": false,
+      "subObjects": {
+        "00": {
+          "name": "",
+          "alias": "",
+          "dataType": "INTEGER16",
+          "sdo": "ACCESS_SDO_RW",
+          "pdo": "ACCESS_PDO_R",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "0",
+          "actualValue": "",
+          "lowLimit": "-1000",
+          "highLimit": "1000",
+          "stringLengthMin": 0
+        }
+      },
+      "meta": {
+        "texts": {
+          "label:de": "Sollwert",
+          "label:en": "Setpoint",
+          "unit:de": "%"
+        },
+        "metaRef": "",
+        "textExport": [],
+        "multiplier": "0.1"
+      }
+    },
+    "2102": {
+      "disabled": false,
+      "name": "Geraetename",
+      "alias": "",
+      "description": "",
+      "objectType": "OBJECT_TYPE_VAR",
+      "countLabel": "",
+      "storageGroup": "PERSIST_COMM",
+      "flagsPDO": false,
+      "subObjects": {
+        "00": {
+          "name": "",
+          "alias": "",
+          "dataType": "VISIBLE_STRING",
+          "sdo": "ACCESS_SDO_RW",
+          "pdo": "ACCESS_PDO_NO",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "Demo-IO",
+          "actualValue": "",
+          "lowLimit": "",
+          "highLimit": "",
+          "stringLengthMin": 0
+        }
+      },
+      "meta": {
+        "texts": {
+          "label:de": "Gerätename",
+          "label:en": "Device name"
+        },
+        "metaRef": "",
+        "textExport": [],
+        "multiplier": ""
+      }
+    },
+    "2103": {
+      "disabled": false,
+      "name": "Filterzeit ms",
+      "alias": "",
+      "description": "",
+      "objectType": "OBJECT_TYPE_VAR",
+      "countLabel": "",
+      "storageGroup": "PERSIST_COMM",
+      "flagsPDO": false,
+      "subObjects": {
+        "00": {
+          "name": "",
+          "alias": "",
+          "dataType": "UNSIGNED16",
+          "sdo": "ACCESS_SDO_RW",
+          "pdo": "ACCESS_PDO_NO",
+          "srdo": "ACCESS_SRDO_NO",
+          "defaultValue": "10",
+          "actualValue": "",
+          "lowLimit": "0",
+          "highLimit": "10000",
+          "stringLengthMin": 0
+        }
+      },
+      "meta": {
+        "texts": {
+          "label:de": "Filterzeit",
+          "label:en": "Filter time",
+          "unit:de": "ms"
+        },
+        "metaRef": "",
+        "textExport": [],
+        "multiplier": ""
+      }
+    }
+  },
+  "textInfo": {
+    "languages": [
+      "de",
+      "en"
+    ],
+    "fallbackLanguage": "de",
+    "maxLength": {
+      "label": 32,
+      "tooltip": 128,
+      "unit": 8,
+      "value": 16
+    },
+    "metaProject": true,
+    "metaSource": "../eds/demo_io.eds"
+  }
+}
