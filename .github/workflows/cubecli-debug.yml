@@ -16,8 +16,13 @@ jobs:
           c=$(command -v cube || find "$HOME" -maxdepth 6 -type f -name cube -perm -u+x 2>/dev/null | head -n1)
           echo "::notice title=cube-Pfad::${c:-nicht gefunden}"
           [ -n "$c" ] && echo "$(dirname "$c")" >> "$GITHUB_PATH"
-      - name: cube Hilfe
+      - name: cube mit --yes
         run: |
-          echo "::notice title=bundle install --help::$(cube bundle install --help 2>&1 | tr '\n' ' ' | cut -c1-1500)"
-          echo "::notice title=bundle --help::$(cube bundle --help 2>&1 | tr '\n' ' ' | cut -c1-1200)"
-          echo "::notice title=show-settings::$(cube --show-settings 2>&1 | tr '\n' ' ' | cut -c1-1500)"
+          mkdir -p "$RUNNER_TEMP/p" && cd "$RUNNER_TEMP/p"
+          if cube bundle init --project cmake --yes </dev/null > init.log 2>&1; then r=ok; else r=fehler; fi
+          echo "::notice title=bundle init --yes ($r)::$(tail -n 8 init.log | tr '\n' ' ' | cut -c1-600)"
+          ls -la .settings 2>/dev/null | tr '\n' ' ' | xargs -0 -I{} echo "::notice title=.settings::{}"
+          if cube bundle install --project --yes </dev/null > inst.log 2>&1; then r=ok; else r=fehler; fi
+          echo "::notice title=bundle install --yes ($r)::$(tail -n 8 inst.log | tr '\n' ' ' | cut -c1-600)"
+          echo "::notice title=cube cmake --version::$(cube cmake --version 2>&1 | head -n 2 | tr '\n' ' ')"
+          echo "::notice title=online gcc/ninja::$(cube bundle list-online 2>&1 | grep -iE 'gnu|gcc|arm|ninja|cmake' | head -n 15 | tr '\n' ' ' | cut -c1-1200)"
