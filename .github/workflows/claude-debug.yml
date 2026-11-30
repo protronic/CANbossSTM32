@@ -1,0 +1,24 @@
+# Temporaerer Test (wird wieder geloescht)
+name: claude-debug
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  apikey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: read, pull-requests: read}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: anthropics/claude-code-action@v1
+        continue-on-error: true
+        with:
+          anthropic_api_key: ${{ secrets.CLAUDE_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: "Antworte nur mit dem Wort OK."
+          claude_args: "--max-turns 1"
+      - if: always()
+        run: |
+          f=/home/runner/work/_temp/claude-execution-output.json
+          r=$(jq -c '[.[] | select(.type=="result") | {is_error, result, total_cost_usd}] | last' "$f" 2>/dev/null)
+          echo "::notice title=API-Key-Ergebnis::$r"
