@@ -1,0 +1,226 @@
+name: Build & Release
+
+# Baut die Demo demo/lvgl-canopen bei jedem Push auf main und in Pull Requests:
+# die Firmware fuer das STM32H5F5J-DK (Debug und Release) und den nativen Linux-Port.
+#
+# Ein Release entsteht auf zwei Wegen:
+#   - Tag "v…" pushen (z. B. v0.1.0), oder
+#   - Actions -> "Build & Release" -> "Run workflow" und eine Version eintragen.
+# Die Release-Firmware (.bin, .hex, .elf) haengt dann mit Pruefsummen am GitHub-Release.
+#
+# Hinweis: Pull Requests, die der AI-Agent anlegt, starten diesen Workflow nicht von
+# selbst (GitHub startet fuer Aktionen mit dem GITHUB_TOKEN keine weiteren Workflows).
+# Dafuer den PR einmal schliessen und wieder oeffnen oder "Run workflow" auf dem Branch.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release anlegen mit diesem Tag, z. B. v0.1.0 (leer = nur bauen)"
+        required: false
+        default: ""
+      prerelease:
+        description: "Als Vorabversion markieren"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  version:
+    name: Version pruefen
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - name: Version bestimmen
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          v=""
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            v="$INPUT_VERSION"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            v="$GITHUB_REF_NAME"
+          fi
+          if [ -n "$v" ]; then
+            # v1.2.3, optional mit Zusatz wie v1.2.3-rc1
+            if ! [[ "$v" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+              echo "::error::Version '$v' passt nicht zum Muster v1.2.3 bzw. v1.2.3-rc1"
+              exit 1
+            fi
+            if gh release view "$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "::error::Das Release $v gibt es schon"
+              exit 1
+            fi
+            if [ "$GITHUB_REF_TYPE" != "tag" ] && gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$v" >/dev/null 2>&1; then
+              echo "::error::Den Tag $v gibt es schon"
+              exit 1
+            fi
+            echo "Release $v wird nach dem Build angelegt."
+          else
+            echo "Nur Build, kein Release."
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  firmware:
+    name: Firmware (${{ matrix.preset }})
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [Debug, Release]
+    defaults:
+      run:
+        working-directory: demo/lvgl-canopen
+    steps:
+      - uses: actions/checkout@v6
+
+      # STM32CubeCLI ("cube"): ohne ST-Login installierbar; holt die Tools des Projekts
+      # (GCC, CMake, Ninja) laut .settings/bundles.store.json / bundles-lock.store.json.
+      # --yes bestaetigt die ST-Lizenzabfragen der Bundles (im CI keine Eingabe moeglich).
+      - name: STM32CubeCLI installieren
+        run: |
+          curl -fsSL https://developer.st.com/bundles/install/install.sh | bash -
+          c=$(command -v cube || find "$HOME" -maxdepth 6 -type f -name cube -perm -u+x 2>/dev/null | head -n1)
+          if [ -z "$c" ]; then echo "::error::STM32CubeCLI (cube) nicht gefunden"; exit 1; fi
+          dirname "$c" >> "$GITHUB_PATH"
+          "$c" --version || true
+
+      - name: Projekt-Tools per cube holen
+        run: cube bundle install --project --yes </dev/null
+
+      - name: Konfigurieren
+        run: cube cmake --preset "${{ matrix.preset }}"
+
+      - name: Bauen
+        run: cube cmake --build --preset "${{ matrix.preset }}"
+
+      - name: Ergebnis
+        run: |
+          cd "build/${{ matrix.preset }}"
+          ls -l lvgl-canopen-demo.elf lvgl-canopen-demo.hex lvgl-canopen-demo.bin
+          {
+            echo "### Firmware (${{ matrix.preset }})"
+            echo
+            echo "| Datei | Bytes | SHA-256 |"
+            echo "|---|---:|---|"
+            for f in lvgl-canopen-demo.bin lvgl-canopen-demo.hex lvgl-canopen-demo.elf; do
+              echo "| \`$f\` | $(stat -c %s "$f") | \`$(sha256sum "$f" | cut -d' ' -f1)\` |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Firmware als Artefakt ablegen
+        uses: actions/upload-artifact@v7
+        with:
+          name: firmware-${{ matrix.preset }}
+          path: |
+            demo/lvgl-canopen/build/${{ matrix.preset }}/lvgl-canopen-demo.elf
+            demo/lvgl-canopen/build/${{ matrix.preset }}/lvgl-canopen-demo.hex
+            demo/lvgl-canopen/build/${{ matrix.preset }}/lvgl-canopen-demo.bin
+            demo/lvgl-canopen/build/${{ matrix.preset }}/lvgl-canopen-demo.map
+          if-no-files-found: error
+
+  native:
+    name: Nativer Port (Linux)
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: demo/lvgl-canopen
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Pakete installieren (SDL2, Ninja)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsdl2-dev ninja-build
+
+      - name: Konfigurieren
+        run: cmake -S native -B build/native -G Ninja
+
+      - name: Bauen
+        run: cmake --build build/native
+
+      - name: Programm als Artefakt ablegen
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-linux-x86_64
+          path: demo/lvgl-canopen/build/native/lvgl-canopen-demo-native
+          if-no-files-found: error
+
+  release:
+    # Stellt die Release-Dateien bei jedem Lauf zusammen (so faellt ein Fehler schon im
+    # Pull Request auf); veroeffentlicht wird nur, wenn eine Version angegeben ist.
+    name: Release-Paket
+    needs: [version, firmware, native]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Release-Firmware holen
+        uses: actions/download-artifact@v8
+        with:
+          name: firmware-Release
+          path: fw
+
+      - name: Release-Dateien zusammenstellen
+        run: |
+          v="${VERSION:-dev-${GITHUB_SHA::7}}"
+          mkdir out
+          for e in bin hex elf; do
+            cp "fw/lvgl-canopen-demo.$e" "out/lvgl-canopen-demo-$v.$e"
+          done
+          (cd out && sha256sum -- * > SHA256SUMS.txt)
+          ls -l out
+          cat out/SHA256SUMS.txt
+          {
+            echo "Firmware der LVGL-/CANopen-Demo für das STM32H5F5J-DK, gebaut aus \`${GITHUB_SHA::7}\` (Release-Build)."
+            echo
+            echo "**Flashen:** \`lvgl-canopen-demo-$v.bin\` mit dem STM32CubeProgrammer auf die Startadresse \`0x08000000\` schreiben. In \`.hex\` und \`.elf\` steckt die Adresse schon drin. Schritte und Kommandozeile stehen in [\`demo/lvgl-canopen/README.md\`](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/demo/lvgl-canopen/README.md)."
+            echo
+            echo "Der Build kommt aus dem CI und ist nicht auf einem Board getestet. Prüfsummen: \`SHA256SUMS.txt\`."
+          } > notes.md
+          {
+            echo "### Release-Paket ($v)"
+            echo
+            echo '```'
+            cat out/SHA256SUMS.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Release anlegen
+        if: env.VERSION != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          args=(--repo "$GITHUB_REPOSITORY" --title "LVGL-/CANopen-Demo $VERSION" --notes-file notes.md --generate-notes)
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            args+=(--verify-tag)
+          else
+            args+=(--target "$GITHUB_SHA")
+          fi
+          if [ "$PRERELEASE" = "true" ] || [[ "$VERSION" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$VERSION" "${args[@]}" out/*
+          echo "Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$VERSION" >> "$GITHUB_STEP_SUMMARY"

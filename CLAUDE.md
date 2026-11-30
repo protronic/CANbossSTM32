@@ -24,6 +24,9 @@ VS-Code-Erweiterung „STM32Cube for VS Code“.
 - Konfigurieren: `cube cmake --preset Debug`
 - Bauen: `cube cmake --build --preset Debug`
 - Kein Flashen und kein Debuggen auf Hardware im CI.
+- CI: `.github/workflows/build.yml` baut Firmware (Debug, Release) und den nativen Port bei
+  Push auf `main` und in Pull Requests. Releases legt ein Mensch an (Tag `v…` oder
+  „Run workflow“ mit Version); dafür keine Binärdateien einchecken.
 
 ## Arbeiten über GitHub (AI Coding Agent: Labels `ai:claude`, `ai:claude-opus`, `ai:mistral`, `ai:mistral-large` bzw. Kommentar `@…`)
 - Antworte in Issues und PRs auf Deutsch.
