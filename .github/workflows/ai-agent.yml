@@ -69,7 +69,8 @@ jobs:
           echo "branch=$(git branch --show-current)" >> "$GITHUB_OUTPUT"
 
       # STM32CubeCLI ("cube"): ohne ST-Login installierbar; holt pro Projekt die Tools
-      # (GCC, CMake, Ninja, ...) aus .settings/bundle.store.json / bundles-lock.store.json.
+      # (GCC, CMake, Ninja, ...) aus .settings/bundles.store.json / bundles-lock.store.json.
+      # --yes bestaetigt die ST-Lizenzabfragen der Bundles automatisch (im CI keine Eingabe moeglich).
       - name: STM32CubeCLI installieren
         run: |
           curl -fsSL https://developer.st.com/bundles/install/install.sh | bash -
@@ -80,10 +81,10 @@ jobs:
 
       - name: Projekt-Tools per cube holen
         run: |
-          if [ -f .settings/bundle.store.json ]; then
-            cube bundle install --project </dev/null
+          if [ -f .settings/bundles.store.json ]; then
+            cube bundle install --project --yes </dev/null
           else
-            echo "Noch kein Cube-Projekt (.settings/bundle.store.json fehlt) - Tools werden bei Bedarf vom Agenten installiert."
+            echo "Noch kein Cube-Projekt (.settings/bundles.store.json fehlt) - Tools werden bei Bedarf vom Agenten installiert."
           fi
 
       - uses: actions/setup-python@v6

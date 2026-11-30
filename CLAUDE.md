@@ -7,10 +7,12 @@ Toolchain und Build-Befehle werden hier ergänzt, sobald sie feststehen.
 ## Befehle
 Toolchain: **STM32CubeCLI** (`cube`), im Workflow vorinstalliert, entspricht der
 VS-Code-Erweiterung „STM32Cube for VS Code“.
-- Tools des Projekts holen: `cube bundle install --project`
-  (Versionen in `.settings/bundle.store.json` und `.settings/bundles-lock.store.json`;
-  beide Dateien werden committet)
-- Neues Projekt: Tools mit `cube bundle init --project cmake` usw. festlegen
+- Tools des Projekts holen: `cube bundle install --project --yes`
+  (Versionen in `.settings/bundles.store.json` und `.settings/bundles-lock.store.json`;
+  beide Dateien werden committet). Ohne `--yes` bricht `cube` im CI an der Lizenzabfrage ab.
+- Neues Projekt: `cube bundle init --project <bundle> --yes`. Verfügbare Bundles u. a.
+  `cmake`, `ninja`, `gnu-tools-for-stm32` (GCC), `gnu-gdb-for-stm32`, `st-arm-clang`
+  (Liste: `cube bundle list-online`)
 - Konfigurieren: `cube cmake --preset Debug`
 - Bauen: `cube cmake --build --preset Debug`
 - Kein Flashen und kein Debuggen auf Hardware im CI.
