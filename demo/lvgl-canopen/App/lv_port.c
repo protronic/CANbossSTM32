@@ -10,6 +10,7 @@
 
 #include "lvgl.h"
 #include "main.h"
+#include "stm32h5f5j_discovery_bus.h"
 #include "stm32h5f5j_discovery_lcd.h"
 #include "stm32h5f5j_discovery_ts.h"
 
@@ -63,15 +64,29 @@ HAL_StatusTypeDef MX_LTDC_ClockConfig(LTDC_HandleTypeDef *hltdc)
     return HAL_RCCEx_PeriphCLKConfig(&clk);
 }
 
+/**
+ * Liest den Touch-Controller (ST1633I) bei jeder Abfrage direkt ueber I2C. BSP_TS_GetState()
+ * liest nur, wenn die INT-Leitung im Augenblick der Abfrage gerade Low ist, und meldet sonst
+ * "losgelassen": Im Abfragetakt von LVGL geht so der groesste Teil der Beruehrungen verloren.
+ * Das Gueltig-Bit im Register des ersten Fingers zeigt den Zustand unabhaengig von INT.
+ * Achsen wie im BSP bei TS_ORIENTATION_DEFAULT: Die Anzeige-X-Achse ist die Y-Achse des Controllers.
+ */
 static void touch_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
 {
-    TS_State_t state = {0};
+    uint8_t reg[3];
 
     (void)indev;
+    /* Ohne neue Koordinaten behaelt LVGL den letzten Punkt */
     data->state = LV_INDEV_STATE_RELEASED;
-    if (touch_ok && (BSP_TS_GetState(0, &state) == BSP_ERROR_NONE) && (state.TouchDetected != 0U)) {
-        data->point.x = (int32_t)state.TouchX;
-        data->point.y = (int32_t)state.TouchY;
+    if (!touch_ok || (BSP_I2C1_ReadReg(TS_I2C_ADDRESS, ST1633I_X0_H_REG, reg, sizeof reg) != BSP_ERROR_NONE)) {
+        return;
+    }
+    if ((reg[0] & ST1633I_TD_STATUS_BIT_MASK) != 0U) {
+        int32_t x = (int32_t)((((uint32_t)reg[0] & ST1633I_Y0_H_BIT_MASK) << 8) | reg[2]);
+        int32_t y = (int32_t)((((uint32_t)reg[0] & ST1633I_X0_H_BIT_MASK) << 4) | reg[1]);
+
+        data->point.x = LV_CLAMP(0, x, (int32_t)DISPLAY_WIDTH - 1);
+        data->point.y = LV_CLAMP(0, y, (int32_t)DISPLAY_HEIGHT - 1);
         data->state = LV_INDEV_STATE_PRESSED;
     }
 }
@@ -102,7 +117,7 @@ bool lv_port_init(void)
     touch.Width = DISPLAY_WIDTH;
     touch.Height = DISPLAY_HEIGHT;
     touch.Orientation = TS_ORIENTATION_DEFAULT;
-    touch.Accuracy = 5;
+    touch.Accuracy = 0;
     touch_ok = (BSP_TS_Init(0, &touch) == BSP_ERROR_NONE);
 
     indev = lv_indev_create();
