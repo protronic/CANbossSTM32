@@ -1,0 +1,38 @@
+name: central-debug
+on:
+  push:
+    branches: [debug/central]
+
+jobs:
+  agent:
+    uses: protronic/ai-agent/.github/workflows/ai-agent.yml@central-workflow
+    secrets: inherit
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    with:
+      issue-number: "35"
+      variant: "claude"
+      # --- Setup dieses Repos ---
+      setup: |
+        # STM32CubeCLI ("cube"): ohne ST-Login installierbar; holt pro Projekt die Tools
+        # (GCC, CMake, Ninja, ...) aus .settings/bundles.store.json / bundles-lock.store.json.
+        # --yes bestaetigt die ST-Lizenzabfragen der Bundles (im CI keine Eingabe moeglich).
+        curl -fsSL https://developer.st.com/bundles/install/install.sh | bash -
+        c=$(command -v cube || find "$HOME" -maxdepth 6 -type f -name cube -perm -u+x 2>/dev/null | head -n1)
+        if [ -z "$c" ]; then echo "::error::STM32CubeCLI (cube) nicht gefunden"; exit 1; fi
+        dirname "$c" >> "$GITHUB_PATH"
+        PATH="$(dirname "$c"):$PATH"
+        cube --version || true
+        if [ -f .settings/bundles.store.json ]; then
+          cube bundle install --project --yes </dev/null
+        else
+          echo "Kein Cube-Projekt im Wurzelverzeichnis - Tools holt der Agent bei Bedarf im Projektordner."
+        fi
+
+  labels:
+    uses: protronic/ai-agent/.github/workflows/ai-agent.yml@central-workflow
+    secrets: inherit
+    permissions:
+      issues: write
