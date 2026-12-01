@@ -70,6 +70,8 @@ HAL_StatusTypeDef MX_LTDC_ClockConfig(LTDC_HandleTypeDef *hltdc)
  * "losgelassen": Im Abfragetakt von LVGL geht so der groesste Teil der Beruehrungen verloren.
  * Das Gueltig-Bit im Register des ersten Fingers zeigt den Zustand unabhaengig von INT.
  * Achsen wie im BSP bei TS_ORIENTATION_DEFAULT: Die Anzeige-X-Achse ist die Y-Achse des Controllers.
+ * Der Controller zaehlt dabei entlang der langen Seite nur bis 272 und entlang der kurzen bis 480,
+ * deshalb wird wie im BSP-Beispiel von ST (BSP_TS_Callback()) auf die Anzeige umgerechnet.
  */
 static void touch_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
 {
@@ -85,6 +87,8 @@ static void touch_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
         int32_t x = (int32_t)((((uint32_t)reg[0] & ST1633I_Y0_H_BIT_MASK) << 8) | reg[2]);
         int32_t y = (int32_t)((((uint32_t)reg[0] & ST1633I_X0_H_BIT_MASK) << 4) | reg[1]);
 
+        x = (x * (int32_t)DISPLAY_WIDTH) / (int32_t)DISPLAY_HEIGHT;
+        y = (y * (int32_t)DISPLAY_HEIGHT) / (int32_t)DISPLAY_WIDTH;
         data->point.x = LV_CLAMP(0, x, (int32_t)DISPLAY_WIDTH - 1);
         data->point.y = LV_CLAMP(0, y, (int32_t)DISPLAY_HEIGHT - 1);
         data->state = LV_INDEV_STATE_PRESSED;
