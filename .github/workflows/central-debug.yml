@@ -35,4 +35,6 @@ jobs:
     uses: protronic/ai-agent/.github/workflows/ai-agent.yml@central-workflow
     secrets: inherit
     permissions:
+      contents: write
+      pull-requests: write
       issues: write
