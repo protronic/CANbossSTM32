@@ -35,6 +35,34 @@ static void flush_cb(lv_display_t *display, const lv_area_t *area, uint8_t *px_m
     lv_display_flush_ready(display);
 }
 
+/**
+ * Pixeltakt der Anzeige aus PLL2, ersetzt die Vorgabe (__weak) des BSP. Deren Werte
+ * (M = 40, N = 129, R = 16) liegen mit dem HSE von 48 MHz ausserhalb der Spezifikation:
+ * 1,2 MHz am Eingang bei gewaehltem Bereich 2 bis 4 MHz und 154,8 MHz am VCO bei
+ * gewaehltem Bereich 192 bis 836 MHz. Rastet PLL2 damit nicht ein, bleibt die Anzeige
+ * schwarz. Hier: 48 MHz / 24 = 2 MHz, x 116 = 232 MHz, / 24 = 9,67 MHz (wie die Vorgabe).
+ */
+HAL_StatusTypeDef MX_LTDC_ClockConfig(LTDC_HandleTypeDef *hltdc)
+{
+    RCC_PeriphCLKInitTypeDef clk = {0};
+
+    (void)hltdc;
+    clk.PeriphClockSelection = RCC_PERIPHCLK_LTDC;
+    clk.LtdcClockSelection = RCC_LTDCCLKSOURCE_PLL2R;
+    clk.PLL2.PLL2Source = RCC_PLL2_SOURCE_HSE;
+    clk.PLL2.PLL2M = 24;
+    clk.PLL2.PLL2N = 116;
+    clk.PLL2.PLL2P = 2;
+    clk.PLL2.PLL2Q = 2;
+    clk.PLL2.PLL2R = 24;
+    clk.PLL2.PLL2RGE = RCC_PLL2_VCIRANGE_1;
+    clk.PLL2.PLL2VCOSEL = RCC_PLL2_VCORANGE_WIDE;
+    clk.PLL2.PLL2FRACN = 0;
+    clk.PLL2.PLL2ClockOut = RCC_PLL2_DIVR;
+
+    return HAL_RCCEx_PeriphCLKConfig(&clk);
+}
+
 static void touch_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
 {
     TS_State_t state = {0};
