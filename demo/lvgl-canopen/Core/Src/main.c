@@ -34,9 +34,12 @@ int main(void)
         Error_Handler();
     }
 
+    /* Erstes Bild vor dem Start von CAN: Die Anzeige haengt nicht vom CAN-Anschluss ab */
+    ui_init();
+    lv_refr_now(NULL);
+
     /* Ohne CAN laeuft die Anzeige weiter; die Kopfzeile zeigt den Zustand */
     (void)app_canopen_init();
-    ui_init();
 
     last_update = HAL_GetTick();
     while (1) {
