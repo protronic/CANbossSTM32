@@ -70,7 +70,7 @@ add_executable(${PROJECT_NAME}
     ${DEMO_DIR}/App/ui_font_16.c
     ${DEMO_DIR}/App/ui_font_22.c
     ${DEMO_DIR}/od/meta.c
-    ${DEMO_DIR}/od/meta_lvgl.c
+    ${DEMO_DIR}/App/meta_lvgl_nomenu.c # od/meta_lvgl.c ohne Menueteil
     $<TARGET_OBJECTS:canopen>)
 # Der eigene Ordner steht vorn: stm32h5f5j_discovery.h ist hier der Ersatz fuer das BSP
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${DEMO_DIR}/App)

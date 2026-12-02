@@ -6,8 +6,11 @@ Demo mit Protronic-Branding für die Anzeigetexte (`meta.c` / `meta.h`) aus dem
 [Demo-Netzwerks](https://github.com/protronic/CANopenEditor/tree/main/demo) und zeigt
 und bedient sein Objektverzeichnis auf dem Display. Alle Texte zu
 Objektverzeichniseinträgen (Bezeichnungen, Einheiten, Wertetexte, Hilfetexte) und die
-Skalierung der Werte kommen aus den generierten Dateien; die Regeln dafür stehen in
-[`AGENTS.md`](AGENTS.md) (unverändert aus `demo/meta/AGENTS.md` des CANopenEditors).
+Skalierung der Werte kommen aus den generierten Dateien. Die Regeln stehen in
+[`AGENTS.md`](AGENTS.md) (Objektverzeichnis mit CANopenNode, aus `demo/AGENTS.md` des
+CANopenEditors) und [`od/AGENTS.md`](od/AGENTS.md) (Texte, Zugriffsstufen, Menüs mit
+LVGL, aus `demo/meta/AGENTS.md`), Stand `protronic-v4.2.3.15`; angepasst sind nur die
+Verweise zwischen den Dateien und die Abschnitte „Regenerating“.
 
 | Baustein | Quelle |
 |---|---|
@@ -110,8 +113,8 @@ und wieder öffnen.
 
 | Ordner | Inhalt |
 |---|---|
-| `od/` | `demo_io.eds` (Objektverzeichnis) und `demo_io.xui` (Anzeigetexte) aus dem CANopenEditor, daraus **generiert**: `OD.c`, `OD.h`, `meta.c`, `meta.h`, `meta.json`, `meta_glyphs.txt`. Dazu der LVGL-Helfer `meta_lvgl.c/.h` und `regenerate.sh` |
-| `App/` | `ui.c` (Oberfläche), `ui_brand.h` (Markenfarben, Wortmarke), `ui_font_*.c` (generierte Schriften), `lv_port.c` (Display und Touch), `app_canopen.c` (CANopen), `demo_io.c` (Prozessabbild) |
+| `od/` | `demo_io.eds` (Objektverzeichnis) und `demo_io.xui` (Anzeigetexte) aus dem CANopenEditor, daraus **generiert**: `OD.c`, `OD.h`, `meta.c`, `meta.h`, `meta.json`, `meta_glyphs.txt`. Dazu der LVGL-Helfer `meta_lvgl.c/.h` (unverändert aus dem CANopenEditor), die Regeln `AGENTS.md` und `regenerate.sh` |
+| `App/` | `ui.c` (Oberfläche), `ui_brand.h` (Markenfarben, Wortmarke), `ui_font_*.c` (generierte Schriften), `meta_lvgl_nomenu.c` (bindet `od/meta_lvgl.c` ohne Menüteil ein: der LVGL-Stand der Demo hat kein `lv_menu`), `lv_port.c` (Display und Touch), `app_canopen.c` (CANopen), `demo_io.c` (Prozessabbild) |
 | `Core/` | `main.c`, Takt, Interrupts, `board_can.c/.h` (FDCAN, Pins, Bitrate), Konfiguration von HAL, BSP, LVGL und CANopenNode |
 | `cmake/` | Toolchain-Datei und Laden der Fremdquellen |
 | `native/` | nativer Port für Linux (SDL, SocketCAN), eigenes CMake-Projekt, siehe oben |
@@ -124,8 +127,8 @@ EDS/XUI im CANopenEditor bearbeiten und neu erzeugen:
 od/regenerate.sh /pfad/zu/EDSSharp.dll
 ```
 
-Das Skript braucht `dotnet` (EDSSharp neuer als `protronic-v4.2.3.12`), `npx`
-(`lv_font_conv`) und einen konfigurierten Build-Ordner (Schriftdateien aus LVGL).
+Das Skript braucht `dotnet` (EDSSharp `protronic-v4.2.3.15` oder neuer; `EDSSharp.dll`
+steckt in `EDSSharp-portable.zip` des Releases), `npx` (`lv_font_conv`) und einen konfigurierten Build-Ordner (Schriftdateien aus LVGL).
 
 ## Was die Demo tut
 

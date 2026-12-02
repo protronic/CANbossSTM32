@@ -8,6 +8,7 @@
     Project:    Demo-IO
     Languages:  de, en (fallback: de)
     Entries:    20
+    Menus:      5
 *******************************************************************************/
 
 #ifndef META_H
@@ -130,6 +131,22 @@ float meta_multiplier(meta_id_t id);
 /** Decimal places of the displayed value, taken from the multiplier ("0.1": 1), 0 if none is set */
 uint8_t meta_decimals(meta_id_t id);
 
+/** Number of access levels: 0 (everyone) to META_ACCESS_LEVELS - 1 */
+#define META_ACCESS_LEVELS 3u
+
+/**
+ * Level a user needs to see the entry on the display.
+ *
+ * @return 0 (everyone) to META_ACCESS_LEVELS - 1; the highest level for META_ID_NONE and unknown numbers.
+ */
+uint8_t meta_access_read(meta_id_t id);
+
+/**
+ * Level a user needs to change the value on the display; never lower than meta_access_read().
+ * Whether the value can be written at all is decided by the object dictionary, not here.
+ */
+uint8_t meta_access_write(meta_id_t id);
+
 /** Selects the language of the texts */
 void meta_set_language(meta_lang_t lang);
 
@@ -138,6 +155,96 @@ meta_lang_t meta_get_language(void);
 
 /** Code of a language, e.g. "de", or NULL */
 const char *meta_language_code(meta_lang_t lang);
+
+/** Number of a menu of the display */
+typedef uint16_t meta_menu_t;
+
+/** No menu */
+#define META_MENU_NONE 0xFFFFu
+
+/** Number of menus */
+#define META_MENU_COUNT 5u
+
+/** Menus: the main menu and its submenus, named after their level ("Menu 1.2": MENU_1_2) */
+#define META_MENU_MAIN 0u /* Mainmenu: Hauptmenü */
+#define META_MENU_1 1u /* Menu 1: Messwerte */
+#define META_MENU_2 2u /* Menu 2: Ausgänge */
+#define META_MENU_3 3u /* Menu 3: Einstellungen */
+#define META_MENU_3_1 4u /* Menu 3.1: Gerät */
+
+/** Data types of the values of menu entries (codes of CiA 301) */
+#define META_TYPE_BOOLEAN 0x0001u
+#define META_TYPE_INTEGER8 0x0002u
+#define META_TYPE_INTEGER16 0x0003u
+#define META_TYPE_INTEGER32 0x0004u
+#define META_TYPE_UNSIGNED8 0x0005u
+#define META_TYPE_UNSIGNED16 0x0006u
+#define META_TYPE_UNSIGNED32 0x0007u
+#define META_TYPE_REAL32 0x0008u
+#define META_TYPE_VISIBLE_STRING 0x0009u
+#define META_TYPE_OCTET_STRING 0x000Au
+#define META_TYPE_UNICODE_STRING 0x000Bu
+#define META_TYPE_DOMAIN 0x000Fu
+#define META_TYPE_REAL64 0x0011u
+#define META_TYPE_INTEGER64 0x0015u
+#define META_TYPE_UNSIGNED64 0x001Bu
+
+/** Entry of a menu: an entry of the object dictionary and the meta entry with its texts */
+typedef struct {
+    uint16_t index;    /**< Object index */
+    uint8_t subIndex;  /**< Sub-index; 0 for a VAR and for an ARRAY or RECORD itself */
+    uint8_t isObject;  /**< 1: the ARRAY or RECORD itself, 0: a VAR or a sub entry */
+    meta_id_t id;      /**< Meta entry, as meta_find() or meta_find_object() return it */
+    uint16_t dataType; /**< Data type of the value, e.g. META_TYPE_INTEGER16; 0 for an ARRAY or RECORD itself */
+} meta_menu_item_t;
+
+/** Menu above a menu, or META_MENU_NONE for the main menu */
+meta_menu_t meta_menu_parent(meta_menu_t menu);
+
+/** Number of submenus of a menu */
+uint16_t meta_menu_child_count(meta_menu_t menu);
+
+/**
+ * Submenu of a menu by position, in display order.
+ *
+ * @param menu Menu, e.g. META_MENU_MAIN.
+ * @param n Position, 0 .. meta_menu_child_count() - 1.
+ * @return The submenu, or META_MENU_NONE, if n is out of range.
+ */
+meta_menu_t meta_menu_child(meta_menu_t menu, uint16_t n);
+
+/** Number of entries of a menu (without its submenus) */
+uint16_t meta_menu_item_count(meta_menu_t menu);
+
+/**
+ * Entry of a menu by position, in display order.
+ *
+ * @param menu Menu.
+ * @param n Position, 0 .. meta_menu_item_count() - 1.
+ * @return The entry (constant, stays valid), or NULL, if n is out of range.
+ */
+const meta_menu_item_t *meta_menu_item(meta_menu_t menu, uint16_t n);
+
+/**
+ * Label of a menu in the selected language, or in the fallback language,
+ * if it is missing there. The text is constant and stays valid (UTF-8).
+ *
+ * @return Label, or NULL, if there is none.
+ */
+const char *meta_menu_label(meta_menu_t menu);
+
+/**
+ * Label of a menu in the given language, without fallback.
+ *
+ * @return Label, or NULL, if there is none.
+ */
+const char *meta_menu_label_lang(meta_menu_t menu, meta_lang_t lang);
+
+/**
+ * Lowest access level at which a menu shows something: an entry the user may see, or a submenu that
+ * shows something. 0 for a menu without entries and submenus; the highest level for an unknown menu.
+ */
+uint8_t meta_menu_access(meta_menu_t menu);
 
 #ifdef __cplusplus
 }

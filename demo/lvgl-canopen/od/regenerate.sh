@@ -2,7 +2,7 @@
 # Erzeugt die generierten Dateien der Demo neu:
 #   OD.c / OD.h                       aus demo_io.eds (CANopenNode v4)
 #   meta.c / meta.h / meta.json /
-#   meta_glyphs.txt                   aus demo_io.xui (Anzeigetexte, siehe ../AGENTS.md)
+#   meta_glyphs.txt                   aus demo_io.xui (Anzeigetexte, siehe AGENTS.md)
 #   ../App/ui_font_*.c                Schriften mit allen Zeichen aus meta_glyphs.txt
 #
 # Aufruf:  od/regenerate.sh /pfad/zu/EDSSharp.dll [Ordner der LVGL-Quellen]

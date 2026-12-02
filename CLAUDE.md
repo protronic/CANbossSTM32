@@ -5,8 +5,10 @@ CANboss-Firmware für STM32 (Protronic). Das Repository ist im Aufbau; Projektst
 Toolchain und Build-Befehle werden hier ergänzt, sobald sie feststehen.
 
 - `demo/lvgl-canopen/`: LVGL-/CANopen-Demo für STM32H5F5J-DK (eigenes CMake-Projekt mit
-  eigener `.settings/`; die Befehle unten dort ausführen). Regeln für die Anzeigetexte
-  (`od/meta.c`, `od/meta.h`) stehen in `demo/lvgl-canopen/AGENTS.md`; generierte Dateien
+  eigener `.settings/`; die Befehle unten dort ausführen). Regeln für das Objektverzeichnis
+  (`od/OD.c`, `od/OD.h`, CANopenNode) stehen in `demo/lvgl-canopen/AGENTS.md`, für Anzeigetexte,
+  Zugriffsstufen und Menüs (`od/meta.c`, `od/meta.h`, `od/meta_lvgl.*`) in
+  `demo/lvgl-canopen/od/AGENTS.md`; generierte Dateien
   in `od/` und `App/ui_font_*.c` nur über `od/regenerate.sh` erneuern. Fremdquellen
   (LVGL, CANopenNode, STM32CubeH5) lädt CMake beim Konfigurieren nach `build/_deps`.
   `native/` ist der native Port für Linux (SDL, SocketCAN) und wird ohne `cube` gebaut:
