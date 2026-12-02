@@ -1,1 +1,1 @@
- %.1234ACDEFGIMOSTVacdefgiklmnoprstuvwz°ä
+ %.1234ACDEFGHIMOSTVacdefgiklmnoprstuvwz°äü

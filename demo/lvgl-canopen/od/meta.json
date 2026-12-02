@@ -75,7 +75,9 @@
             },
             "metaRef": "",
             "textExport": [],
-            "multiplier": ""
+            "multiplier": "",
+            "accessRead": "",
+            "accessWrite": ""
           }
         },
         "02": {
@@ -101,7 +103,9 @@
             },
             "metaRef": "",
             "textExport": [],
-            "multiplier": ""
+            "multiplier": "",
+            "accessRead": "",
+            "accessWrite": ""
           }
         },
         "03": {
@@ -127,7 +131,9 @@
             },
             "metaRef": "",
             "textExport": [],
-            "multiplier": ""
+            "multiplier": "",
+            "accessRead": "",
+            "accessWrite": ""
           }
         },
         "04": {
@@ -153,7 +159,9 @@
             },
             "metaRef": "",
             "textExport": [],
-            "multiplier": ""
+            "multiplier": "",
+            "accessRead": "",
+            "accessWrite": ""
           }
         }
       },
@@ -164,7 +172,9 @@
         },
         "metaRef": "",
         "textExport": [],
-        "multiplier": ""
+        "multiplier": "",
+        "accessRead": "",
+        "accessWrite": "1"
       }
     },
     "2001": {
@@ -210,7 +220,9 @@
             },
             "metaRef": "",
             "textExport": [],
-            "multiplier": "0.01"
+            "multiplier": "0.01",
+            "accessRead": "",
+            "accessWrite": ""
           }
         },
         "02": {
@@ -233,7 +245,9 @@
             },
             "metaRef": "",
             "textExport": [],
-            "multiplier": "0.01"
+            "multiplier": "0.01",
+            "accessRead": "",
+            "accessWrite": ""
           }
         },
         "03": {
@@ -256,7 +270,9 @@
             },
             "metaRef": "",
             "textExport": [],
-            "multiplier": "0.01"
+            "multiplier": "0.01",
+            "accessRead": "",
+            "accessWrite": ""
           }
         },
         "04": {
@@ -279,7 +295,9 @@
             },
             "metaRef": "",
             "textExport": [],
-            "multiplier": "0.01"
+            "multiplier": "0.01",
+            "accessRead": "",
+            "accessWrite": ""
           }
         }
       },
@@ -290,7 +308,9 @@
         },
         "metaRef": "",
         "textExport": [],
-        "multiplier": ""
+        "multiplier": "",
+        "accessRead": "",
+        "accessWrite": ""
       }
     },
     "2002": {
@@ -326,7 +346,9 @@
         },
         "metaRef": "",
         "textExport": [],
-        "multiplier": ""
+        "multiplier": "",
+        "accessRead": "1",
+        "accessWrite": "2"
       }
     },
     "2003": {
@@ -375,7 +397,9 @@
             },
             "metaRef": "",
             "textExport": [],
-            "multiplier": ""
+            "multiplier": "",
+            "accessRead": "",
+            "accessWrite": ""
           }
         },
         "02": {
@@ -401,7 +425,9 @@
             },
             "metaRef": "",
             "textExport": [],
-            "multiplier": ""
+            "multiplier": "",
+            "accessRead": "",
+            "accessWrite": ""
           }
         },
         "03": {
@@ -427,7 +453,9 @@
             },
             "metaRef": "",
             "textExport": [],
-            "multiplier": ""
+            "multiplier": "",
+            "accessRead": "",
+            "accessWrite": ""
           }
         },
         "04": {
@@ -453,7 +481,9 @@
             },
             "metaRef": "",
             "textExport": [],
-            "multiplier": ""
+            "multiplier": "",
+            "accessRead": "",
+            "accessWrite": ""
           }
         }
       },
@@ -464,7 +494,9 @@
         },
         "metaRef": "",
         "textExport": [],
-        "multiplier": ""
+        "multiplier": "",
+        "accessRead": "",
+        "accessWrite": ""
       }
     },
     "2100": {
@@ -505,7 +537,9 @@
         "textExport": [
           "tooltip"
         ],
-        "multiplier": ""
+        "multiplier": "",
+        "accessRead": "",
+        "accessWrite": ""
       }
     },
     "2101": {
@@ -540,7 +574,9 @@
         },
         "metaRef": "",
         "textExport": [],
-        "multiplier": "0.1"
+        "multiplier": "0.1",
+        "accessRead": "",
+        "accessWrite": ""
       }
     },
     "2102": {
@@ -574,7 +610,9 @@
         },
         "metaRef": "",
         "textExport": [],
-        "multiplier": ""
+        "multiplier": "",
+        "accessRead": "1",
+        "accessWrite": "2"
       }
     },
     "2103": {
@@ -609,7 +647,9 @@
         },
         "metaRef": "",
         "textExport": [],
-        "multiplier": ""
+        "multiplier": "",
+        "accessRead": "",
+        "accessWrite": "1"
       }
     }
   },
@@ -626,6 +666,79 @@
       "value": 16
     },
     "metaProject": true,
-    "metaSource": "../eds/demo_io.eds"
+    "metaSource": "../eds/demo_io.eds",
+    "menuStructure": {
+      "maxDepth": 3,
+      "menus": [
+        {
+          "id": "0",
+          "parentId": "",
+          "label": "Mainmenu",
+          "labels": {
+            "de": "Hauptmenü",
+            "en": "Main menu"
+          },
+          "items": []
+        },
+        {
+          "id": "1",
+          "parentId": "0",
+          "label": "Menu 1",
+          "labels": {
+            "de": "Messwerte",
+            "en": "Measurements"
+          },
+          "items": [
+            "0x2100",
+            "0x2001:01",
+            "0x2001:02",
+            "0x2001:03",
+            "0x2001:04",
+            "0x2003"
+          ]
+        },
+        {
+          "id": "2",
+          "parentId": "0",
+          "label": "Menu 2",
+          "labels": {
+            "de": "Ausgänge",
+            "en": "Outputs"
+          },
+          "items": [
+            "0x2000:01",
+            "0x2000:02",
+            "0x2000:03",
+            "0x2000:04",
+            "0x2002"
+          ]
+        },
+        {
+          "id": "3",
+          "parentId": "0",
+          "label": "Menu 3",
+          "labels": {
+            "de": "Einstellungen",
+            "en": "Settings"
+          },
+          "items": [
+            "0x2101",
+            "0x2103"
+          ]
+        },
+        {
+          "id": "4",
+          "parentId": "3",
+          "label": "Menu 3.1",
+          "labels": {
+            "de": "Gerät",
+            "en": "Device"
+          },
+          "items": [
+            "0x2102"
+          ]
+        }
+      ]
+    }
   }
 }

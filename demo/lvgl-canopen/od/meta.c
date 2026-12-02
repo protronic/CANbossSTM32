@@ -12,7 +12,7 @@
 /* Offset of a text in the string pool of its language, 0: no text */
 typedef uint16_t meta_offset_t;
 
-/* String pool "de", 275 bytes */
+/* String pool "de", 327 bytes */
 static const char meta_pool_de[] =
     "\0"
     "Dig. Ausg\303\244nge\000" /* 1: Dig. Ausgänge */
@@ -42,9 +42,14 @@ static const char meta_pool_de[] =
     "Gemessene Ger\303\244tetemperatur\000" /* 239: Gemessene Gerätetemperatur */
     "Aus\000" /* 267: Aus */
     "Ein\000" /* 271: Ein */
+    "Hauptmen\303\274\000" /* 275: Hauptmenü */
+    "Messwerte\000" /* 286: Messwerte */
+    "Ausg\303\244nge\000" /* 296: Ausgänge */
+    "Einstellungen\000" /* 306: Einstellungen */
+    "Ger\303\244t\000" /* 320: Gerät */
     ;
 
-/* String pool "en", 236 bytes */
+/* String pool "en", 283 bytes */
 static const char meta_pool_en[] =
     "\0"
     "Dig. outputs\000" /* 1: Dig. outputs */
@@ -70,6 +75,11 @@ static const char meta_pool_en[] =
     "Measured device temperature\000" /* 201: Measured device temperature */
     "Off\000" /* 229: Off */
     "On\000" /* 233: On */
+    "Main menu\000" /* 236: Main menu */
+    "Measurements\000" /* 246: Measurements */
+    "Outputs\000" /* 259: Outputs */
+    "Settings\000" /* 267: Settings */
+    "Device\000" /* 276: Device */
     ;
 
 static const char *const meta_pool[META_LANG_COUNT] = { meta_pool_de, meta_pool_en };
@@ -126,6 +136,37 @@ static const uint16_t meta_vl_list[META_VL_ENTRY_COUNT] = { 0, 0, 0, 0, 0, 0, 0,
 static const meta_id_t meta_mul_id[META_MUL_COUNT] = { 6, 7, 8, 9, 17 };
 static const float meta_mul_value[META_MUL_COUNT] = { 0.01f, 0.01f, 0.01f, 0.01f, 0.1f };
 static const uint8_t meta_mul_decimals[META_MUL_COUNT] = { 2, 2, 2, 2, 1 };
+
+/* Access levels of the entries that need more than level 0: (write << 4) | read */
+#define META_ACC_COUNT 8u
+static const meta_id_t meta_acc_id[META_ACC_COUNT] = { 0, 1, 2, 3, 4, 10, 18, 19 };
+static const uint8_t meta_acc_level[META_ACC_COUNT] = { 0x10u, 0x10u, 0x10u, 0x10u, 0x10u, 0x21u, 0x21u, 0x10u };
+
+/* Menus in breadth-first order: the submenus of a menu have consecutive numbers */
+static const meta_menu_t meta_menu_up[META_MENU_COUNT] = { META_MENU_NONE, 0, 0, 0, 3 };
+static const meta_menu_t meta_menu_first[META_MENU_COUNT] = { 1, 0, 0, 4, 0 }; /* first submenu */
+static const uint16_t meta_menu_subs[META_MENU_COUNT] = { 3, 0, 0, 1, 0 }; /* number of submenus */
+static const uint8_t meta_menu_acc[META_MENU_COUNT] = { 0, 0, 0, 0, 1 }; /* lowest access level that sees something */
+static const uint16_t meta_menu_item_start[META_MENU_COUNT + 1u] = { 0, 0, 6, 11, 13, 14 };
+static const meta_menu_item_t meta_menu_items[14] = {
+    { 0x2100u, 0, 0, 16, 0x0008u }, /* Menu 1: 0x2100:00 */
+    { 0x2001u, 1, 0, 6, 0x0003u }, /* Menu 1: 0x2001:01 */
+    { 0x2001u, 2, 0, 7, 0x0003u }, /* Menu 1: 0x2001:02 */
+    { 0x2001u, 3, 0, 8, 0x0003u }, /* Menu 1: 0x2001:03 */
+    { 0x2001u, 4, 0, 9, 0x0003u }, /* Menu 1: 0x2001:04 */
+    { 0x2003u, 0, 1, 11, 0x0000u }, /* Menu 1: 0x2003 */
+    { 0x2000u, 1, 0, 1, 0x0001u }, /* Menu 2: 0x2000:01 */
+    { 0x2000u, 2, 0, 2, 0x0001u }, /* Menu 2: 0x2000:02 */
+    { 0x2000u, 3, 0, 3, 0x0001u }, /* Menu 2: 0x2000:03 */
+    { 0x2000u, 4, 0, 4, 0x0001u }, /* Menu 2: 0x2000:04 */
+    { 0x2002u, 0, 0, 10, 0x0005u }, /* Menu 2: 0x2002:00 */
+    { 0x2101u, 0, 0, 17, 0x0003u }, /* Menu 3: 0x2101:00 */
+    { 0x2103u, 0, 0, 19, 0x0006u }, /* Menu 3: 0x2103:00 */
+    { 0x2102u, 0, 0, 18, 0x0009u }, /* Menu 3.1: 0x2102:00 */
+};
+static const meta_offset_t meta_menu_de[META_MENU_COUNT] = { 275, 286, 296, 306, 320 };
+static const meta_offset_t meta_menu_en[META_MENU_COUNT] = { 236, 246, 259, 267, 276 };
+static const meta_offset_t *const meta_menu_text[META_LANG_COUNT] = { meta_menu_de, meta_menu_en };
 
 static meta_lang_t meta_language = META_LANG_FALLBACK;
 
@@ -229,6 +270,20 @@ uint8_t meta_decimals(meta_id_t id) {
     return pos < 0 ? 0 : meta_mul_decimals[pos];
 }
 
+uint8_t meta_access_read(meta_id_t id) {
+    int32_t pos;
+    if (id >= META_ENTRY_COUNT) return (uint8_t)(META_ACCESS_LEVELS - 1u);
+    pos = meta_search_id(meta_acc_id, META_ACC_COUNT, id);
+    return pos < 0 ? 0 : (uint8_t)(meta_acc_level[pos] & 0x0Fu);
+}
+
+uint8_t meta_access_write(meta_id_t id) {
+    int32_t pos;
+    if (id >= META_ENTRY_COUNT) return (uint8_t)(META_ACCESS_LEVELS - 1u);
+    pos = meta_search_id(meta_acc_id, META_ACC_COUNT, id);
+    return pos < 0 ? 0 : (uint8_t)(meta_acc_level[pos] >> 4);
+}
+
 void meta_set_language(meta_lang_t lang) {
     if ((unsigned)lang < (unsigned)META_LANG_COUNT) meta_language = lang;
 }
@@ -239,4 +294,43 @@ meta_lang_t meta_get_language(void) {
 
 const char *meta_language_code(meta_lang_t lang) {
     return (unsigned)lang < (unsigned)META_LANG_COUNT ? meta_lang_code[lang] : NULL;
+}
+
+meta_menu_t meta_menu_parent(meta_menu_t menu) {
+    return menu < META_MENU_COUNT ? meta_menu_up[menu] : META_MENU_NONE;
+}
+
+uint16_t meta_menu_child_count(meta_menu_t menu) {
+    return menu < META_MENU_COUNT ? meta_menu_subs[menu] : 0;
+}
+
+meta_menu_t meta_menu_child(meta_menu_t menu, uint16_t n) {
+    if (menu >= META_MENU_COUNT || n >= meta_menu_subs[menu]) return META_MENU_NONE;
+    return (meta_menu_t)(meta_menu_first[menu] + n);
+}
+
+uint16_t meta_menu_item_count(meta_menu_t menu) {
+    return menu < META_MENU_COUNT ? (uint16_t)(meta_menu_item_start[menu + 1u] - meta_menu_item_start[menu]) : 0;
+}
+
+const meta_menu_item_t *meta_menu_item(meta_menu_t menu, uint16_t n) {
+    if (n >= meta_menu_item_count(menu)) return NULL;
+    return &meta_menu_items[meta_menu_item_start[menu] + n];
+}
+
+const char *meta_menu_label_lang(meta_menu_t menu, meta_lang_t lang) {
+    meta_offset_t o;
+    if (menu >= META_MENU_COUNT || (unsigned)lang >= (unsigned)META_LANG_COUNT || meta_menu_text[lang] == NULL) return NULL;
+    o = meta_menu_text[lang][menu];
+    return o != 0 ? meta_pool[lang] + o : NULL;
+}
+
+const char *meta_menu_label(meta_menu_t menu) {
+    const char *s = meta_menu_label_lang(menu, meta_language);
+    if (s == NULL && meta_language != META_LANG_FALLBACK) s = meta_menu_label_lang(menu, META_LANG_FALLBACK);
+    return s;
+}
+
+uint8_t meta_menu_access(meta_menu_t menu) {
+    return menu < META_MENU_COUNT ? meta_menu_acc[menu] : (uint8_t)(META_ACCESS_LEVELS - 1u);
 }

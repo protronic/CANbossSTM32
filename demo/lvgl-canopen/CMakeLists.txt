@@ -92,7 +92,7 @@ add_executable(${PROJECT_NAME}
     App/ui_font_16.c
     App/ui_font_22.c
     od/meta.c
-    od/meta_lvgl.c
+    App/meta_lvgl_nomenu.c # od/meta_lvgl.c ohne Menueteil
     $<TARGET_OBJECTS:stm32>
     $<TARGET_OBJECTS:canopen>)
 target_include_directories(${PROJECT_NAME} PRIVATE App)
